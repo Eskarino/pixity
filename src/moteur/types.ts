@@ -210,6 +210,8 @@ export interface DefMoment {
 export const definirMoment = (d: DefMoment) => d
 
 export interface DefMeteo {
+  /** Poids face aux autres temps quand la météo est en cycle : 0.7 revient bien plus souvent que 0.05. */
+  chance: number
   id: string
   nom: string
   ordre: number

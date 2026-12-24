@@ -15,6 +15,8 @@ const doux = (t: number) => t * t * (3 - 2 * t)
 
 /** Durée d'une journée complète en cycle automatique, en secondes. */
 export const DUREE_JOUR = 240
+/** En cycle, un temps est retiré au sort toutes les 40 à 80 secondes. Il peut retomber sur le même. */
+export const DUREE_TEMPS = [40, 80] as const
 
 /** Course d'un astre dans le ciel. p : 0 au lever, 1 au coucher. */
 function course(p: number): [number, number, number] {
@@ -85,6 +87,10 @@ export class Ambiance {
   private alea = new Alea('ambiance')
   private attenteEclair = 2
   cycle = false
+  cycleMeteo = false
+  /** Hasard du ciel : la page le remplace pour que chaque visite ait sa propre météo. */
+  sort = new Alea('meteo')
+  private attenteMeteo: number = DUREE_TEMPS[0]
   mouille = 0
   /** Intensité de l'éclair en cours, et numéro du dernier éclair */
   eclair = 0
@@ -143,8 +149,16 @@ export class Ambiance {
   }
   choisirMeteo(id: string, duree = 4) { this.fMeteo.vers(this.trouver(this.meteos, id), duree) }
 
+  /** Tire le temps qu'il va faire, selon la `chance` de chacun. */
+  tirerMeteo() {
+    this.attenteMeteo = this.sort.entre(...DUREE_TEMPS)
+    const id = this.sort.selonPoids(Object.fromEntries(this.meteos.map((m) => [m.id, m.chance])))
+    if (id !== this.meteo.id) this.choisirMeteo(id, 10)
+  }
+
   avancer(dt: number) {
     this.avancerHeure(dt)
+    if (this.cycleMeteo && (this.attenteMeteo -= dt) <= 0) this.tirerMeteo()
     this.fMeteo.avancer(dt)
     const { pluie, eclairs } = this.temps
     this.mouille = Math.max(0, Math.min(1, this.mouille + (pluie > 0.05 ? (pluie * dt) / 8 : -dt / 40)))

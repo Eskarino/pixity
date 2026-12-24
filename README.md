@@ -142,6 +142,8 @@ Poses que le moteur demande : `debout`, `marcher`, `courir`, `grimper`, `sauter`
 
 Même principe : un fichier dans `src/meteos/` ou `src/moments/`, et le bouton apparaît.
 
+Le bouton « Cycle » de la météo tire un temps au sort toutes les 40 à 80 secondes (`DUREE_TEMPS` dans `src/moteur/ambiance.ts`). La `chance` de chaque météo est son poids face aux autres : le total n'a pas besoin de faire 1.
+
 Chaque moment déclare son `heure`. Il cède la place au suivant pendant les trois heures qui le précèdent. Le soleil et la lune suivent l'horloge. Une journée complète dure 240 secondes en cycle automatique (`DUREE_JOUR` dans `src/moteur/ambiance.ts`).
 
 ## Les galeries

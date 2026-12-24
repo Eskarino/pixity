@@ -79,6 +79,16 @@ describe('vie de la ville', () => {
 })
 
 describe('heure, sauts et profondeur', () => {
+  it('en cycle, chaque temps revient selon sa chance', () => {
+    const a = new Ambiance(MOMENTS, METEOS), vu: Record<string, number> = {}, n = 60 * 60 * 200
+    for (let i = 0; i < 600; i++) a.avancer(1)
+    expect(a.meteo.id).toBe('beau') // sans cycle, rien ne change
+    a.cycleMeteo = true
+    for (let i = 0; i < n; i++) { a.avancer(1); vu[a.meteo.id] = (vu[a.meteo.id] ?? 0) + 1 }
+    const total = METEOS.reduce((s, m) => s + m.chance, 0)
+    for (const m of METEOS) expect(Math.abs((vu[m.id] ?? 0) / n - m.chance / total)).toBeLessThan(0.02)
+  })
+
   it('le soleil se lève, monte puis se couche, et le cycle fait le tour des moments', () => {
     const [matin, midi, soir] = [7, 13, 19].map(courseSoleil) as [number, number, number][]
     expect(matin[0]).toBeLessThan(midi[0]); expect(midi[0]).toBeLessThan(soir[0])

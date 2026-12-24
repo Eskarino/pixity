@@ -27,10 +27,25 @@ export function choix(liste: { id: string; nom: string }[], actuel: () => string
   return { boutons, maj }
 }
 
+/** Un choix dont le dernier bouton, « Cycle », laisse faire la ville : il relâche les autres, et eux l'arrêtent. */
+function choixOuCycle(liste: { id: string; nom: string }[], actuel: () => string, choisir: (id: string) => void, cycle: { titre: string; lire: () => boolean; ecrire: (actif: boolean) => void }) {
+  const c = choix(liste, () => (cycle.lire() ? '' : actuel()), (id) => { cycle.ecrire(false); choisir(id); maj() })
+  const bouton = el('button', { type: 'button', textContent: 'Cycle', title: cycle.titre, onclick: () => { cycle.ecrire(!cycle.lire()); maj() } })
+  const maj = () => { c.maj(); bouton.setAttribute('aria-pressed', String(cycle.lire())) }
+  maj()
+  return { boutons: [...c.boutons, bouton], maj }
+}
+
 /** Réglages du moment et de la météo, communs à la ville et au catalogue. */
 export function reglagesAmbiance(a: () => Ambiance, change: () => void) {
-  const moment = choix(a().moments, () => a().moment.id, (id) => { a().choisirMoment(id); change() })
-  const meteo = choix(a().meteos, () => a().meteo.id, (id) => { a().choisirMeteo(id); change() })
+  const moment = choixOuCycle(a().moments, () => a().moment.id, (id) => { a().choisirMoment(id); change() }, {
+    titre: 'Le jour et la nuit se suivent', lire: () => a().cycle, ecrire: (v) => { a().cycle = v; change() },
+  })
+  const total = a().meteos.reduce((s, m) => s + m.chance, 0)
+  const meteo = choixOuCycle(a().meteos, () => a().meteo.id, (id) => { a().choisirMeteo(id); change() }, {
+    titre: a().meteos.map((m) => `${m.nom} : ${Math.round((m.chance / total) * 100)} %`).join('\n'),
+    lire: () => a().cycleMeteo, ecrire: (v) => { a().cycleMeteo = v; if (v) a().tirerMeteo(); change() },
+  })
   return { moment, meteo, maj: () => { moment.maj(); meteo.maj() } }
 }
 
