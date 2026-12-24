@@ -8,7 +8,7 @@ Le `README.md` explique comment ajouter un truc, une météo ou un moment : le l
 
 - Répondre en français, en tutoyant, sans jargon inutile. Il teste souvent depuis son téléphone.
 - « Ajoute X » veut dire : le faire, le tester, regarder le résultat, le mettre en ligne, puis donner le lien.
-- Envoyer sur `main` sans redemander si types, tests et build passent. Si la session ne peut pousser que sur une branche, ouvrir une pull request et lui dire de la fusionner.
+- Envoyer sur `main` sans redemander si types, tests et build passent. Depuis une session cloud, pousser sur une branche `claude/...` : le pipeline la teste, la fusionne dans `main` et la met en ligne tout seul. Pas besoin de pull request.
 - Demander avant : si un test casse, si la demande est ambiguë, si une info personnelle serait exposée, ou si ça touche autre chose que Pixity.
 - Le dépôt est public. Ni mail personnel, ni mot de passe, ni adresse de webhook, y compris dans l'auteur des commits : utiliser une adresse `noreply`.
 
@@ -19,7 +19,7 @@ Le `README.md` explique comment ajouter un truc, une météo ou un moment : le l
 
 ## Mise en ligne
 
-Un push sur `main` lance `.github/workflows/deployer.yml` : tests, build, puis `dist/` est rangé dans la branche `ovh`, que l'hébergeur récupère. Compter environ une minute, puis vérifier que le site sert le nouveau fichier `assets/ville-*.js`. Ne jamais modifier la branche `ovh` à la main. `public/.htaccess` redirige http vers https.
+Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : tests, build, puis `dist/` est rangé dans la branche `ovh`, que l'hébergeur récupère. Compter environ une minute, puis vérifier que le site sert le nouveau fichier `assets/ville-*.js`. Ne jamais modifier la branche `ovh` à la main. `public/.htaccess` redirige http vers https.
 
 ## Principes à respecter
 
