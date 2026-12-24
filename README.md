@@ -11,9 +11,9 @@ npm test         # vérifie la simulation et tous les trucs
 npm run build    # version à publier, dans dist/
 ```
 
-L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup&passants=3`.
+L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup&passants=5`. Sans rien préciser, la ville s'ouvre au crépuscule, avec le jour et la météo en cycle ; un lien qui fixe `moment` ou `meteo` le garde, sauf si on ajoute `cycle` ou `cycle-meteo`.
 
-« Passants » va de deux fois moins à cinq fois plus que la normale. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
+`passants` vaut 0.5, 1, 2, 3 (normal) ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
 
 ## Naviguer
 

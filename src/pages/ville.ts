@@ -24,8 +24,10 @@ let monde: Monde
 let defile = !params.has('fixe') && !matchMedia('(prefers-reduced-motion: reduce)').matches
 const GALERIES: { id: Galeries; nom: string }[] = [{ id: 'aucune', nom: 'Aucune' }, { id: 'quelques', nom: 'Par endroits' }, { id: 'beaucoup', nom: 'Beaucoup' }]
 let galeries = GALERIES.find((g) => g.id === params.get('galeries'))?.id ?? 'quelques'
-const FOULES = [{ id: '0.5', nom: '÷2' }, { id: '1', nom: 'Normal' }, { id: '2', nom: '×2' }, { id: '3', nom: '×3' }, { id: '5', nom: '×5' }]
-let foule = FOULES.find((f) => f.id === params.get('passants'))?.id ?? '1'
+/** `id` multiplie la `frequence` des habitants. */
+const FOULES = [{ id: '0.5', nom: 'Désert' }, { id: '1', nom: 'Calme' }, { id: '2', nom: 'Tranquille' }, { id: '3', nom: 'Normal' }, { id: '5', nom: 'Foule' }]
+const FOULE_NORMALE = '3'
+let foule = FOULES.find((f) => f.id === params.get('passants'))?.id ?? FOULE_NORMALE
 /** Vrai pendant que la caméra revient en douceur au cadrage normal */
 let recadre = false
 
@@ -33,10 +35,11 @@ function generer() {
   // La graine donne toujours la même ville : l'ambiance n'est appliquée qu'après.
   const ambiance = new Ambiance(MOMENTS, METEOS)
   const heure = monde?.ambiance.heure
-  ambiance.cycle = monde?.ambiance.cycle ?? params.has('cycle')
-  ambiance.cycleMeteo = monde?.ambiance.cycleMeteo ?? params.has('cycle-meteo')
+  // Sans précision dans l'adresse, le temps passe et la météo change. Un lien qui fixe un moment le garde.
+  ambiance.cycle = monde?.ambiance.cycle ?? (params.has('cycle') || !params.has('moment'))
+  ambiance.cycleMeteo = monde?.ambiance.cycleMeteo ?? (params.has('cycle-meteo') || !params.has('meteo'))
   ambiance.sort = new Alea(Math.random())
-  const { moment, meteo } = monde ? { moment: monde.ambiance.moment.id, meteo: monde.ambiance.meteo.id } : { moment: params.get('moment') ?? 'nuit', meteo: params.get('meteo') ?? 'beau' }
+  const { moment, meteo } = monde ? { moment: monde.ambiance.moment.id, meteo: monde.ambiance.meteo.id } : { moment: params.get('moment') ?? 'crepuscule', meteo: params.get('meteo') ?? 'beau' }
   monde = genererVille(graine, trucs, ambiance, galeries, Number(foule))
   ambiance.choisirMoment(moment, 0)
   if (ambiance.cycle && heure !== undefined) ambiance.heure = heure
@@ -52,7 +55,7 @@ scene.monter(Number(params.get('y')) || 0)
 function noterAdresse() {
   const p = new URLSearchParams({ graine: String(graine), moment: monde.ambiance.moment.id, meteo: monde.ambiance.meteo.id })
   if (galeries !== 'quelques') p.set('galeries', galeries)
-  if (foule !== '1') p.set('passants', foule)
+  if (foule !== FOULE_NORMALE) p.set('passants', foule)
   if (monde.ambiance.cycle) p.set('cycle', '')
   if (monde.ambiance.cycleMeteo) p.set('cycle-meteo', '')
   if (debug.options.etats) p.set('debug', '')
