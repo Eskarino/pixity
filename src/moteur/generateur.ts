@@ -37,7 +37,7 @@ function troncons(graine: number, n: number, galeries: Galeries): [number, numbe
 }
 
 /** Les bâtiments hors galerie sont les mêmes quel que soit le réglage `galeries`. */
-export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambiance, galeries: Galeries = 'aucune'): Monde {
+export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambiance, galeries: Galeries = 'aucune', foule = 1): Monde {
   // 1. Les parcelles : elles ne dépendent que de la graine.
   const alea = new Alea(graine, 'parcelles')
   const parcelles: Parcelle[] = []
@@ -90,17 +90,34 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   for (const t of trucs) {
     if (!t.deplacement) continue
     if (t.apparition.toutesLes) m.attendreVisiteur(t)
-    else for (let i = 0; i < nombre(m, t); i++) m.faireVenir(t, String(i))
+    else for (let i = 0; i < nombre(m, t, foule); i++) m.faireVenir(t, String(i))
   }
   // La ville a déjà vécu un peu quand on la découvre.
   for (let i = 0; i < 20 / PAS; i++) m.pas()
   return m
 }
 
-function nombre(m: Monde, t: DefTruc): number {
+/**
+ * Change le nombre d'habitants d'une ville qui vit déjà : les nouveaux apparaissent, ceux en trop s'en vont.
+ * `foule` multiplie tous les trucs qui se déplacent et portent l'étiquette « humain ».
+ */
+export function reglerFoule(m: Monde, trucs: DefTruc[], foule: number) {
+  for (const t of trucs) {
+    if (!t.deplacement || t.apparition.toutesLes || !humain(t)) continue
+    const la = m.entites.filter((e) => e.truc === t && !e.partant), voulu = nombre(m, t, foule)
+    for (const e of la.slice(voulu)) m.forcerEtat(e, 'partir')
+    for (let i = la.length; i < voulu; i++) {
+      const e = m.faireVenir(t, `foule${i}-${m.temps}`)
+      if (e) e.opacite = 0
+    }
+  }
+}
+const humain = (t: DefTruc) => !!t.etiquettes?.includes('humain')
+
+function nombre(m: Monde, t: DefTruc, foule = 1): number {
   const moyenne = (t.apparition.frequence * m.largeur) / ECRAN
   const n = Math.floor(moyenne + new Alea(m.graine, 'nombre', t.id).suivant())
-  return Math.min(n, t.apparition.max ?? Infinity)
+  return Math.round(Math.min(n, t.apparition.max ?? Infinity) * (humain(t) ? foule : 1))
 }
 
 function poserDecors(m: Monde, t: DefTruc) {

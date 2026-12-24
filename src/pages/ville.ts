@@ -1,7 +1,7 @@
 import './style.css'
 import { Ambiance } from '@/moteur/ambiance'
 import { Alea } from '@/moteur/hasard'
-import { genererVille, type Galeries } from '@/moteur/generateur'
+import { genererVille, reglerFoule, type Galeries } from '@/moteur/generateur'
 import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS } from '@/moteur/registre'
 import { Debug } from '@/rendu/debug'
@@ -24,6 +24,8 @@ let monde: Monde
 let defile = !params.has('fixe') && !matchMedia('(prefers-reduced-motion: reduce)').matches
 const GALERIES: { id: Galeries; nom: string }[] = [{ id: 'aucune', nom: 'Aucune' }, { id: 'quelques', nom: 'Par endroits' }, { id: 'beaucoup', nom: 'Beaucoup' }]
 let galeries = GALERIES.find((g) => g.id === params.get('galeries'))?.id ?? 'quelques'
+const FOULES = [{ id: '0.5', nom: '÷2' }, { id: '1', nom: 'Normal' }, { id: '2', nom: '×2' }, { id: '3', nom: '×3' }, { id: '5', nom: '×5' }]
+let foule = FOULES.find((f) => f.id === params.get('passants'))?.id ?? '1'
 /** Vrai pendant que la caméra revient en douceur au cadrage normal */
 let recadre = false
 
@@ -35,7 +37,7 @@ function generer() {
   ambiance.cycleMeteo = monde?.ambiance.cycleMeteo ?? params.has('cycle-meteo')
   ambiance.sort = new Alea(Math.random())
   const { moment, meteo } = monde ? { moment: monde.ambiance.moment.id, meteo: monde.ambiance.meteo.id } : { moment: params.get('moment') ?? 'nuit', meteo: params.get('meteo') ?? 'beau' }
-  monde = genererVille(graine, trucs, ambiance, galeries)
+  monde = genererVille(graine, trucs, ambiance, galeries, Number(foule))
   ambiance.choisirMoment(moment, 0)
   if (ambiance.cycle && heure !== undefined) ambiance.heure = heure
   ambiance.choisirMeteo(meteo, 0)
@@ -50,6 +52,7 @@ scene.monter(Number(params.get('y')) || 0)
 function noterAdresse() {
   const p = new URLSearchParams({ graine: String(graine), moment: monde.ambiance.moment.id, meteo: monde.ambiance.meteo.id })
   if (galeries !== 'quelques') p.set('galeries', galeries)
+  if (foule !== '1') p.set('passants', foule)
   if (monde.ambiance.cycle) p.set('cycle', '')
   if (monde.ambiance.cycleMeteo) p.set('cycle-meteo', '')
   if (debug.options.etats) p.set('debug', '')
@@ -65,10 +68,12 @@ const reglages = reglagesAmbiance(() => monde.ambiance, noterAdresse)
 if (params.has('debug')) debug.options = { etats: true, chemins: params.get('debug') === 'tout', offres: params.get('debug') === 'tout' }
 const horloge = el('span', { className: 'horloge', title: 'Heure de la ville' }), temps = el('span', { className: 'temps' })
 const choixGaleries = choix(GALERIES, () => galeries, (id) => { galeries = id as Galeries; generer(); noterAdresse() })
+const choixFoule = choix(FOULES, () => foule, (id) => { foule = id; reglerFoule(monde, trucs, Number(id)); noterAdresse() })
 const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
   rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(Math.floor(Math.random() * 1e5) + 1) }),
     bascule('Défilement', defile, (a) => { defile = a })),
   rang('Galeries', ...choixGaleries.boutons),
+  rang('Passants', ...choixFoule.boutons),
   rang('Vue', el('button', { type: 'button', textContent: 'Normale', onclick: () => { recadre = true } }), el('span', { textContent: matchMedia('(pointer: coarse)').matches ? 'deux doigts pour zoomer' : 'molette pour zoomer' })),
   rang('Moment', ...reglages.moment.boutons),
   rang('Météo', ...reglages.meteo.boutons),

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Ambiance, courseSoleil } from '@/moteur/ambiance'
-import { genererVille } from '@/moteur/generateur'
+import { genererVille, reglerFoule } from '@/moteur/generateur'
 import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS, verifierTruc } from '@/moteur/registre'
 import { definirTruc, GALERIE, SOL, type DefTruc } from '@/moteur/types'
@@ -79,6 +79,19 @@ describe('vie de la ville', () => {
 })
 
 describe('heure, sauts et profondeur', () => {
+  it('la foule se règle en direct, et chacun libère sa place en partant', () => {
+    const m = ville(42), passants = () => m.entites.filter((e) => e.truc.id === 'passant').length, chats = () => m.entites.filter((e) => e.truc.id === 'chat').length
+    const base = passants(), betes = chats()
+    for (const foule of [5, 0.5, 3, 1]) {
+      reglerFoule(m, trucs, foule)
+      passer(m, 20)
+      expect(passants()).toBe(Math.round(base * foule))
+      expect(chats()).toBe(betes)
+      for (const o of m.offres) for (const e of o.occupants) expect(m.entites).toContain(e)
+    }
+    expect(genererVille(42, trucs, new Ambiance(MOMENTS, METEOS), 'aucune', 5).entites.filter((e) => e.truc.id === 'passant').length).toBe(base * 5)
+  })
+
   it('les lampadaires sont espacés régulièrement tout autour de la ville', () => {
     for (const graine of [1, 7, 42, 1798]) {
       const m = ville(graine), xs = m.entites.filter((e) => e.truc.id === 'lampadaire').map((e) => e.x).sort((p, q) => p - q)
