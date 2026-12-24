@@ -1,0 +1,316 @@
+import type { Entite, OffreActive } from './entite'
+import type { Monde } from './monde'
+import { type Etat, type Recherche, type TypeChemin } from './types'
+
+type Issue = 'fini' | 'echec' | void
+
+/**
+ * Une action est une capacité réutilisable par tous les trucs.
+ * Pour en inventer une nouvelle (nager, danser à deux...), ajouter une entrée à ACTIONS.
+ */
+export interface Action {
+  entrer?(m: Monde, e: Entite, etat: Etat): Issue
+  avancer(m: Monde, e: Entite, etat: Etat, dt: number): Issue
+  sortir?(m: Monde, e: Entite): void
+}
+
+const ALLURE: Partial<Record<TypeChemin, number>> = { facade: 0.7, escalier: 0.75, ascenseur: 2.4, saut: 2.6 }
+const minuterie = (e: Entite, dt: number): Issue => ((e.tEtat += dt) >= e.duree ? 'fini' : undefined)
+
+export function poseConnue(e: Entite, ...souhaits: (string | undefined)[]): string {
+  const poses = e.truc.apparence.poses ?? {}
+  return souhaits.find((p) => p && poses[p]) ?? Object.keys(poses)[0] ?? 'debout'
+}
+function prendrePose(e: Entite, ...souhaits: (string | undefined)[]) {
+  const pose = poseConnue(e, ...souhaits)
+  if (pose !== e.pose) { e.pose = pose; e.tPose = 0 }
+}
+
+/** Rapproche le corps de sa position voulue par rapport au chemin. */
+function decaler(e: Entite, x: number, y: number, pas: number): boolean {
+  const ex = x - e.dx, ey = y - e.dy, d = Math.hypot(ex, ey)
+  if (d <= pas) { e.dx = x; e.dy = y; return true }
+  e.dx += (ex / d) * pas
+  e.dy += (ey / d) * pas
+  return false
+}
+
+/** Écart voulu entre le corps et le chemin : sur un trottoir, chacun marche à sa distance des façades. */
+function recul(m: Monde, e: Entite): number {
+  const a = m.reseau.aretes[e.lieu!.arete]!
+  if (a.type !== 'trottoir') return 0
+  return a.profondeur === undefined ? e.profondeur : Math.round((Math.min(e.profondeur, 30) / 30) * a.profondeur)
+}
+/** Ordre d'affichage : sur une galerie, entre la dalle (5) et la rambarde (7). */
+function devantQui(m: Monde, e: Entite): number {
+  if (e.utilise && e.cible) return e.cible.proprio.z + 1
+  const a = m.reseau.aretes[e.lieu!.arete]!, d = Math.max(0, e.dy)
+  if (a.type !== 'trottoir') return 1
+  return a.profondeur === undefined ? 10 + d : 5.1 + Math.min(1.8, (1.8 * d) / a.profondeur)
+}
+
+/** Un saut décrit une parabole : hauteur gagnée au-dessus de la ligne droite. */
+function elan(m: Monde, e: Entite): number {
+  const a = m.reseau.aretes[e.lieu!.arete]!
+  if (a.type !== 'saut') return 0
+  const t = e.lieu!.d / a.long
+  return 4 * t * (1 - t) * (4 + a.long * 0.25)
+}
+
+function poser(m: Monde, e: Entite) {
+  const p = m.reseau.position(e.lieu!)
+  e.x = m.reseau.boucler(p.x + e.dx)
+  e.y = p.y + e.dy - elan(m, e)
+  e.z = devantQui(m, e)
+}
+
+/** Avance le long de la route. Rend vrai une fois arrivé. */
+function suivre(m: Monde, e: Entite, dt: number): boolean {
+  const etape = e.route[0]
+  if (!etape) return true
+  if (e.lieu!.arete !== etape.arete) e.lieu = { arete: etape.arete, d: etape.de }
+  const a = m.reseau.aretes[etape.arete]!
+  const pas = e.vitesse * e.allure * (ALLURE[a.type] ?? 1) * dt
+  const reste = etape.vers - e.lieu!.d
+  const sens = a.dx * Math.sign(reste)
+  if (Math.abs(sens) > 0.5 && Math.abs(reste) > 0.5) e.dir = sens > 0 ? 1 : -1
+  if (Math.abs(reste) <= pas) { e.lieu!.d = etape.vers; e.route.shift() }
+  else e.lieu!.d += Math.sign(reste) * pas
+  prendrePose(e, a.type === 'facade' ? 'grimper' : a.type === 'saut' ? 'sauter' : a.type === 'ascenseur' ? 'debout' : e.allure > 1.3 ? 'courir' : 'marcher', 'marcher')
+  decaler(e, 0, recul(m, e), Math.max(12, e.vitesse * e.allure) * dt)
+  return !e.route.length
+}
+
+export function positionOffre(o: OffreActive): { x: number; y: number } {
+  const p = o.proprio
+  return { x: p.x - (p.fixe ? 0 : p.taille.l / 2) + o.def.x, y: p.y - p.taille.h + o.def.y }
+}
+
+const emprunte = (e: Entite) => (e.truc.deplacement?.mode === 'chemins' ? e.truc.deplacement.emprunte : [])
+
+function accesA(m: Monde, e: Entite, o: OffreActive): Lieu2 {
+  const types = emprunte(e), p = positionOffre(o)
+  if (!o.proprio.fixe) return m.reseau.plusProche(p.x, p.y, types)
+  const cle = types.join()
+  if (!o.acces.has(cle)) o.acces.set(cle, m.reseau.plusProche(p.x, p.y, types))
+  return o.acces.get(cle)!
+}
+type Lieu2 = ReturnType<Monde['reseau']['plusProche']>
+/** Distance maximale entre un chemin et une offre : au-delà, elle est hors d'atteinte. */
+const PORTEE = 26
+
+function convient(e: Entite, o: OffreActive, r: Recherche): boolean {
+  const { def, proprio, occupants } = o
+  if (def.service !== r.service || proprio === e || proprio.plan !== e.plan || proprio.cache || proprio.partant) return false
+  if (occupants.size >= (def.places ?? 1)) return false
+  if (r.etiquettes?.some((x) => !def.etiquettes?.includes(x))) return false
+  const miennes = [e.truc.id, e.truc.categorie, ...(e.truc.etiquettes ?? [])]
+  return !def.pour || def.pour.some((x) => miennes.includes(x))
+}
+
+/** Le coeur des interactions : trouver qui offre ce que je recherche, sans savoir qui c'est. */
+function chercher(m: Monde, e: Entite, besoin: string): boolean {
+  const brut = e.truc.recherche![besoin]!
+  const r: Recherche = typeof brut === 'string' ? { service: brut } : brut
+  const rayon = r.rayon ?? 600
+  const libres = m.offres.filter((o) => convient(e, o, r))
+  if (!libres.length) return false
+  const trajets = e.lieu ? m.reseau.explorer(e.lieu, emprunte(e)) : null
+  let choix: { o: OffreActive; acces: Lieu2; note: number } | null = null
+  for (const o of libres) {
+    const p = positionOffre(o)
+    let acces: Lieu2 = null, cout: number
+    if (trajets) {
+      acces = accesA(m, e, o)
+      if (!acces) continue
+      const a = m.reseau.position(acces)
+      if (Math.hypot(m.reseau.ecart(a.x, p.x), a.y - p.y) > PORTEE) continue
+      cout = trajets.coutVers(acces)
+    } else cout = Math.abs(m.reseau.ecart(e.x, p.x)) + Math.abs(e.y - p.y)
+    if (cout > rayon) continue
+    // Plutôt près, avec un peu de fantaisie.
+    const note = (cout + 30) * e.alea.entre(0.4, 1.6)
+    if (!choix || note < choix.note) choix = { o, acces, note }
+  }
+  if (!choix) return false
+  e.cible = choix.o
+  choix.o.occupants.add(e)
+  if (trajets) e.route = trajets.routeVers(choix.acces!)
+  return true
+}
+
+function lacher(e: Entite) {
+  e.cible?.occupants.delete(e)
+  e.cible = null
+  e.utilise = false
+  e.cache = false
+  e.route = []
+}
+
+function volerVers(m: Monde, e: Entite, x: number, y: number, dt: number): boolean {
+  const ex = m.reseau.ecart(e.x, x), loin = Math.abs(ex)
+  const v = e.vitesse * e.allure
+  // Croisière en altitude, puis descente à la verticale.
+  const yVoulu = loin > 40 ? e.altitude : e.altitude + (y - e.altitude) * (1 - loin / 40)
+  const vx = Math.min(v, 4 + loin * 0.9) * dt, vy = Math.min(v * 0.6, 4 + Math.abs(yVoulu - e.y) * 0.9) * dt
+  if (loin > 2) e.dir = ex > 0 ? 1 : -1
+  e.x = m.reseau.boucler(e.x + Math.sign(ex) * Math.min(loin, vx))
+  e.y += Math.sign(yVoulu - e.y) * Math.min(Math.abs(yVoulu - e.y), vy)
+  prendrePose(e, 'voler')
+  return loin < 0.5 && Math.abs(y - e.y) < 0.5
+}
+
+export const ACTIONS: Record<string, Action> = {
+  /** Reste sur place. */
+  attendre: {
+    avancer(m, e, etat, dt) {
+      if (e.lieu) { decaler(e, 0, recul(m, e), 12 * dt); poser(m, e) }
+      prendrePose(e, etat.pose, 'debout')
+      return minuterie(e, dt)
+    },
+  },
+
+  /** Flâne d'un point à l'autre. */
+  marcher: {
+    avancer(m, e, etat, dt) {
+      if (!e.route.length) {
+        const trajets = m.reseau.explorer(e.lieu!, emprunte(e))
+        const sur = etat.sur ?? ['trottoir']
+        const memeSens = e.alea.chance(0.8)
+        let secours: Lieu2 = null
+        for (let i = 0; i < 16 && !e.route.length; i++) {
+          const l = m.reseau.auHasard(sur, e.alea.suivant())
+          if (!l || trajets.coutVers(l) === Infinity) continue
+          secours = l
+          const cout = trajets.coutVers(l)
+          if (cout < 30 || cout > 450) continue
+          if (memeSens && Math.sign(m.reseau.ecart(e.x, m.reseau.position(l).x)) !== e.dir) continue
+          e.route = trajets.routeVers(l)
+        }
+        if (!e.route.length && secours) e.route = trajets.routeVers(secours)
+        if (!e.route.length) return 'echec'
+      }
+      suivre(m, e, dt)
+      poser(m, e)
+      // On ne s'arrête ni en plein saut, ni accroché à une gouttière, ni dans un ascenseur.
+      const fini = minuterie(e, dt)
+      return ['saut', 'facade', 'ascenseur'].includes(m.reseau.aretes[e.lieu!.arete]!.type) ? undefined : fini
+    },
+    sortir(_m, e) { e.route = [] },
+  },
+
+  /** Croise dans le ciel, droit devant. */
+  voler: {
+    avancer(m, e, etat, dt) {
+      const ey = e.altitude + Math.sin(m.temps * 1.3 + e.id) * 2 - e.y
+      const v = e.vitesse * e.allure
+      e.y += Math.sign(ey) * Math.min(Math.abs(ey), v * 0.6 * dt)
+      // Au décollage, on monte avant de filer.
+      e.x = m.reseau.boucler(e.x + e.dir * v * dt * Math.max(0.1, 1 - Math.abs(ey) / 40))
+      prendrePose(e, etat.pose, 'voler')
+      return minuterie(e, dt)
+    },
+  },
+
+  /** Cherche une offre qui répond au besoin, s'y rend, en profite, puis libère la place. */
+  utiliser: {
+    entrer(m, e, etat) {
+      e.tTrajet = 0
+      return chercher(m, e, etat.besoin!) ? undefined : 'echec'
+    },
+    avancer(m, e, etat, dt) {
+      const o = e.cible
+      if (!o || o.proprio.partant) return 'echec'
+      const but = positionOffre(o)
+      if (!e.utilise) {
+        const avant = e.tTrajet
+        e.tTrajet += dt
+        if (e.tTrajet > (o.proprio.fixe ? 120 : 25)) return 'echec'
+        let arrive: boolean
+        if (e.lieu) {
+          // La cible bouge : on réajuste la route deux fois par seconde.
+          if (!o.proprio.fixe && Math.floor(avant * 2) !== Math.floor(e.tTrajet * 2)) {
+            const l = accesA(m, e, o)
+            if (l) e.route = m.reseau.explorer(e.lieu, emprunte(e)).routeVers(l)
+          }
+          arrive = suivre(m, e, dt)
+          if (arrive) {
+            const p = m.reseau.position(e.lieu)
+            arrive = decaler(e, m.reseau.ecart(p.x, but.x), but.y - p.y, Math.max(16, e.vitesse * e.allure) * dt)
+          }
+          poser(m, e)
+        } else arrive = volerVers(m, e, but.x, but.y, dt)
+        if (arrive) { e.utilise = true; e.cache = !!o.def.cache; if (e.lieu) poser(m, e) }
+        return
+      }
+      if (!o.proprio.fixe && Math.hypot(m.reseau.ecart(e.x, but.x), e.y - but.y) > 14) return 'fini'
+      prendrePose(e, etat.pose, o.def.pose, 'debout')
+      return minuterie(e, dt)
+    },
+    sortir(_m, e) { lacher(e) },
+  },
+}
+
+export function changerEtat(m: Monde, e: Entite, nom: string) {
+  const etats = e.truc.comportement!.etats
+  ACTIONS[etats[e.etat]?.action ?? '']?.sortir?.(m, e)
+  if (nom === 'partir') { e.partant = true; return }
+  const etat = etats[nom]!
+  e.etat = nom
+  e.tEtat = 0
+  e.duree = e.alea.entre(...(etat.duree ?? [3, 8]))
+  if (ACTIONS[etat.action]!.entrer?.(m, e, etat) === 'echec') echouer(m, e, etat)
+}
+
+function echouer(m: Monde, e: Entite, etat: Etat) {
+  const c = e.truc.comportement!
+  const suite = etat.sinon ?? c.depart
+  // Même état, ou enchaînement d'échecs : on patiente avant de réessayer.
+  if (suite === e.etat || ACTIONS[c.etats[suite]?.action ?? '']?.entrer) {
+    ACTIONS[etat.action]!.sortir?.(m, e)
+    e.attente = 2
+    if (suite !== e.etat) { e.etat = suite; e.tEtat = 0 }
+  } else changerEtat(m, e, suite)
+}
+
+export function vivre(m: Monde, e: Entite, dt: number) {
+  e.tPose += dt * e.allure
+  const vise = e.cache || e.partant ? 0 : 1
+  e.opacite += Math.sign(vise - e.opacite) * Math.min(Math.abs(vise - e.opacite), dt * (e.truc.apparition.toutesLes ? 0.4 : 2.5))
+  const c = e.truc.comportement
+  if (!c || e.partant) return
+  reagir(m, e, dt)
+  if (e.partant) return
+  if (e.attente > 0) {
+    prendrePose(e, 'debout')
+    if ((e.attente -= dt) <= 0) changerEtat(m, e, e.etat)
+    return
+  }
+  const etat = c.etats[e.etat]!
+  const issue = ACTIONS[etat.action]!.avancer(m, e, etat, dt)
+  if (issue === 'echec') echouer(m, e, etat)
+  else if (issue === 'fini') changerEtat(m, e, typeof etat.puis === 'object' ? e.alea.selonPoids(etat.puis) : (etat.puis ?? c.depart))
+}
+
+/** Applique les réactions au contexte (météo, moment), avec un petit délai propre à chacun. */
+function reagir(m: Monde, e: Entite, dt: number) {
+  const liste = e.truc.reactions
+  if (!liste) return
+  let change = false
+  // Délai commun : les réactions à un même événement sont décidées ensemble, dans l'ordre (saufSi en dépend).
+  let delai = 0
+  liste.forEach((r, i) => {
+    const s = (e.reactions[i] ??= { delai: -1, tire: false, active: false })
+    const vrai = r.quand(m.contexte)
+    if (vrai === s.active) { s.delai = -1; return }
+    if (s.delai < 0) { s.delai = delai ||= e.alea.entre(0.2, 3); return }
+    if ((s.delai -= dt) > 0) return
+    s.active = vrai
+    s.delai = -1
+    s.tire = vrai && !(r.saufSi && e.marques.has(r.saufSi)) && e.alea.chance(r.probabilite ?? 1)
+    if (r.marque) s.tire ? e.marques.add(r.marque) : e.marques.delete(r.marque)
+    change = true
+    if (s.tire && r.etat && !e.cache && r.etat !== e.etat) { e.attente = 0; changerEtat(m, e, r.etat) }
+  })
+  if (change) e.allure = liste.reduce((v, r, i) => (e.reactions[i]!.tire && r.vitesse ? v * r.vitesse : v), 1)
+}

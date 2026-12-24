@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b24; color: #e8e6ff; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+.scene { position: relative; overflow: hidden; }
+.scene canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene canvas:first-child { touch-action: none; cursor: grab; }
+.scene canvas:first-child:active { cursor: grabbing; }
+.scene .debug { pointer-events: none; }
+body.ville .scene { height: 100%; }
+
+button, select, input { font: inherit; color: inherit; background: #1b1747; border: 2px solid #4b3fa0; padding: 4px 9px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: #9d86ff; }
+button[aria-pressed='true'] { background: #6a4df0; border-color: #9d86ff; color: #fff; }
+:focus-visible { outline: 2px solid #4de8ff; outline-offset: 1px; }
+a { color: #8fe4ff; }
+
+.panneau { position: fixed; left: 10px; bottom: 10px; max-width: calc(100vw - 20px); display: grid; gap: 6px; padding: 10px; background: #0f0d2bdd; border: 2px solid #4b3fa0; }
+.panneau[hidden], .rang[hidden] { display: none; }
+.rang { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rang > .titre { width: 70px; color: #aaa4dc; }
+.rang input { width: 100px; }
+.ouvrir { position: fixed; right: 10px; bottom: 10px; }
+.erreurs { position: fixed; top: 10px; left: 10px; right: 10px; padding: 10px; background: #5a1230ee; border: 2px solid #ff4d6d; white-space: pre-wrap; }
+
+body.catalogue { display: grid; grid-template-columns: 190px 1fr 330px; }
+.liste, .fiche { overflow: auto; padding: 12px; background: #0f0d2b; }
+.liste { border-right: 2px solid #2c2566; }
+.fiche { border-left: 2px solid #2c2566; display: grid; gap: 14px; align-content: start; }
+.liste button { display: block; width: 100%; text-align: left; margin-bottom: 4px; }
+h1 { font-size: 16px; margin: 0 0 10px; }
+h2 { font-size: 12px; font-weight: 600; margin: 14px 0 6px; color: #aaa4dc; }
+.fiche h2 { margin-top: 0; }
+.fiche p { margin: 0; }
+.fiche ul { margin: 0; padding-left: 18px; }
+.fiche .etat { padding: 6px 8px; background: #1b1747; min-height: 32px; }
+@media (max-width: 900px) {
+  body.catalogue { grid-template: auto 45vh 1fr / 1fr; }
+  .liste { display: flex; gap: 6px; border: 0; align-items: center; }
+  .liste h1, .liste h2 { margin: 0; }
+  .liste button { width: auto; margin: 0; white-space: nowrap; }
+  .fiche { border: 0; }
+}

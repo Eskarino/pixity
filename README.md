@@ -1,0 +1,163 @@
+# Pixity
+
+Une ville vivante en pixel art, générée à partir d'une graine. Tout ce qui la peuple (bâtiments, habitants, véhicules, décors) est un **truc** : un fichier autonome dans `src/trucs/`.
+
+## Lancer
+
+```
+npm install
+npm run dev      # la ville ; catalogue : /catalogue.html
+npm test         # vérifie la simulation et tous les trucs
+npm run build    # version à publier, dans dist/
+```
+
+L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup`.
+
+## Naviguer
+
+Glisse la ville à la souris ou au doigt ; la molette zoome vers le curseur.
+
+## Ajouter un truc
+
+1. Copie `src/trucs/_modele.ts` dans le bon dossier, sans le `_` au début du nom.
+2. Change l'`id`, puis le reste.
+3. C'est tout : il est dans la ville et dans le catalogue.
+
+S'il contient une erreur (zone inconnue, état qui n'existe pas...), il est écarté et un bandeau rouge explique pourquoi. Le reste de la ville continue de tourner.
+
+Exemple complet, une borne à boissons où les passants viennent se servir parce qu'elle offre un `repas` :
+
+```ts
+// src/trucs/decors/distributeur.ts
+import { definirTruc } from '@/kit'
+
+export default definirTruc({
+  id: 'distributeur',
+  nom: 'Distributeur',
+  categorie: 'decor',
+  apparition: { ou: ['trottoir'], frequence: 1 },
+  creer: (alea) => ({ couleur: alea.choisir(['#e0465f', '#4a8af0']) }),
+  taille: { l: 14, h: 26 },
+  offre: [{ service: 'repas', x: 7, y: 27, pour: ['humain'] }],
+  apparence: {
+    dessiner(p, moi) {
+      p.rect(0, 0, 14, 26, moi.couleur)
+      p.brille(2, 3, 10, 12, '#c8f4ff')
+      p.halo(7, 9, 20, '#8fd8ff', 0.4)
+    },
+  },
+})
+```
+
+### Les champs
+
+| Champ | Rôle |
+|---|---|
+| `id`, `nom`, `categorie` | `batiment`, `habitant`, `vehicule` ou `decor` |
+| `etiquettes` | Mots libres (`humain`, `petit`, `volant`...) qui ouvrent l'accès aux offres réservées |
+| `apparition` | Où, à quelle fréquence, combien au maximum |
+| `creer(alea)` | Ce qui rend chaque exemplaire unique. Le résultat est passé partout sous le nom `moi`. À écrire avant les champs qui l'utilisent. N'utiliser que `alea`, jamais `Math.random()` |
+| `taille` | Largeur et hauteur en pixels |
+| `apparence` | Dessin par code ou planche PNG |
+| `offre` | Ce qu'il propose aux autres |
+| `chemins` | Surfaces où l'on peut marcher ou grimper (bâtiments, décors) |
+| `recherche` | Ses besoins, et le service qui répond à chacun |
+| `deplacement` | `chemins` (avec la liste de ceux qu'il emprunte) ou `vol`. Absent : il ne bouge pas |
+| `comportement` | États et transitions |
+| `reactions` | Ce que la météo ou l'heure changent pour lui |
+
+### Où apparaître
+
+`rue` (bâtiments), `trottoir`, `toit`, `balcon`, `escalier`, `aerien` (suspendu devant les façades), et trois profondeurs de ciel : `ciel` (au-dessus de la rue, seul endroit d'où l'on peut se garer), `ciel-moyen`, `ciel-lointain` (entre les immeubles du fond).
+
+`creer(alea, place)` reçoit `place.zone` : un même truc peut ainsi être grand de près et petit au loin (voir `voiture-volante.ts`). La vitesse peut aussi en dépendre : `vitesse: (moi) => [10, 20]`.
+
+`galerie` et `liaison` sont réservés aux passerelles et à ce qui y monte (voir `galerie.ts` et `tube-ascenseur.ts`).
+
+`frequence` est un poids face aux autres bâtiments ; pour tout le reste, c'est le nombre moyen par écran. Pour un visiteur rare, `toutesLes: [70, 160]` le fait passer toutes les 70 à 160 secondes (voir `dirigeable.ts`).
+
+### Offres et recherches
+
+Personne ne connaît personne. Le ramen offre un `repas`, le passant recherche un `repas` : le moteur trouve une place libre et accessible, la réserve, l'y conduit et la libère ensuite.
+
+```ts
+offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
+recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
+```
+
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`.
+
+Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée), `cache` (on disparaît à l'intérieur).
+
+### Comportement
+
+| Action | Effet |
+|---|---|
+| `attendre` | Reste sur place |
+| `marcher` | Flâne sur les chemins `sur` (le trottoir par défaut) |
+| `voler` | Croise dans le ciel |
+| `utiliser` | Cherche de quoi satisfaire `besoin`, y va, en profite pendant `duree` |
+
+`puis` donne l'état suivant, ou des poids : `{ flaner: 3, dormir: 1 }`. `'partir'` fait quitter la ville. `sinon` sert quand rien n'a été trouvé.
+
+### Réactions
+
+```ts
+reactions: [
+  { quand: (c) => c.pluie > 0.2, probabilite: 0.6, marque: 'parapluie' },
+  { quand: (c) => c.pluie > 0.2, saufSi: 'parapluie', vitesse: 2.1 },
+]
+```
+
+Le contexte `c` contient `moment`, `meteo`, `heure` (0 à 24), puis `nuit`, `pluie`, `brume`, `vent`, `orage`, `mouille` (de 0 à 1). Une `marque` est transmise au dessin (`marques.has('parapluie')`), `vitesse` multiplie l'allure, `etat` interrompt l'activité en cours.
+
+### Dessiner
+
+Par code, avec les couleurs **du plein jour** : la lumière du moment s'applique toute seule.
+
+| Outil | Usage |
+|---|---|
+| `p.rect(x, y, l, h, couleur)` | Pixels normaux. Aussi `ligne`, `ellipse`, `texte` |
+| `p.brille(...)` | Pixels qui brillent la nuit |
+| `p.lueur(...)` | Visible seulement la nuit |
+| `p.halo(x, y, rayon, couleur, force)` | Lueur douce |
+| `p.ombre(x, y, l, h, force)` | Assombrit ce qui est déjà peint |
+| `p.piece({ x, y, l, h, images, ips, vie }, (q, i) => ...)` | Élément animé. `vie` : `neon`, `casse`, `fenetre` |
+| `p.devant(() => ...)` | Passe devant les personnages (rambardes) |
+| `p.vapeur(x, y)` | Source de vapeur |
+
+Avec un PNG posé à côté du fichier : une ligne par pose, une colonne par image, cases de la taille du truc.
+
+```ts
+apparence: { png: 'robot.png', pngLumineux: 'robot-nuit.png', poses: { debout: {}, marcher: { images: 4, ips: 6 } } }
+```
+
+Poses que le moteur demande : `debout`, `marcher`, `courir`, `grimper`, `sauter`, `voler`. Une pose non déclarée est remplacée par la plus proche.
+
+### Un nouveau bâtiment
+
+`src/kit/immeuble.ts` fournit étages, balcons, avancées, escalier extérieur et toits (`terrasse`, `tuiles`, `gradin`, `piste`), avec leurs chemins et leurs offres. Il reste à dessiner le rez-de-chaussée dans `moi.boutique` : les sept fichiers de `src/trucs/batiments/` servent d'exemples.
+
+## Ajouter une météo ou un moment
+
+Même principe : un fichier dans `src/meteos/` ou `src/moments/`, et le bouton apparaît.
+
+Chaque moment déclare son `heure`. Il cède la place au suivant pendant les trois heures qui le précèdent. Le soleil et la lune suivent l'horloge. Une journée complète dure 240 secondes en cycle automatique (`DUREE_JOUR` dans `src/moteur/ambiance.ts`).
+
+## Les galeries
+
+Par endroits, une passerelle court devant les façades au niveau du 2e étage, avec ses propres boutiques. Le réglage « Galeries » en choisit la quantité. On y monte par les escaliers extérieurs, les tubes ascenseurs, ou les gouttières pour les chats.
+
+Un bâtiment peut servir de socle à une galerie, ou être posé dessus, s'il déclare `apparition.superposable: true`. Avec `planImmeuble(alea, place)`, c'est automatique. Sinon, il doit respecter `place.socle` (s'arrêter net à 82 pixels, sans toit, avec un chemin vers le haut) et `place.etagesMax`.
+
+## Organisation
+
+```
+src/trucs/     la bibliothèque
+src/kit/       ce qu'un truc peut importer (définitions, couleurs, enseignes, immeuble)
+src/moteur/    la simulation, sans affichage : générateur, chemins, comportements, ambiance
+src/rendu/     l'affichage PixiJS : plans, mégalopole de l'horizon, lumière, météo, pinceau, debug
+src/pages/     la ville et le catalogue
+```
+
+Une capacité vraiment nouvelle (nager, danser à deux) s'ajoute une seule fois dans `ACTIONS` (`src/moteur/comportement.ts`). Tous les trucs peuvent ensuite l'utiliser.

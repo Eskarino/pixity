@@ -1,0 +1,224 @@
+import type { Pinceau } from '@/rendu/pinceau'
+import type { Alea } from './hasard'
+
+/** Hauteur de vue de référence, en pixels, et ligne du sol. */
+export const HAUTEUR = 300
+export const SOL = 250
+/** Hauteur des galeries au-dessus de la rue : un rez-de-chaussée et un étage. */
+export const GALERIE = 82
+
+export type Categorie = 'batiment' | 'habitant' | 'vehicule' | 'decor'
+
+/** Surfaces sur lesquelles on se déplace. Un bâtiment les déclare, un habitant dit lesquelles il emprunte. */
+export const TYPES_CHEMIN = ['trottoir', 'escalier', 'balcon', 'toit', 'facade', 'auvent', 'ascenseur', 'saut'] as const
+export type TypeChemin = (typeof TYPES_CHEMIN)[number]
+
+/**
+ * Endroits où un truc peut apparaître.
+ * - rue : une parcelle (bâtiments)
+ * - trottoir, escalier, balcon, toit... : sur ce type de chemin
+ * - ciel : au-dessus de la rue ; ciel-moyen : juste derrière ; ciel-lointain : entre deux rangées d'immeubles du fond
+ * - galerie : la passerelle elle-même, devant les façades
+ * - liaison : parcelle libre qui relie la rue à une galerie
+ * - aerien : suspendu devant les façades (câbles, lanternes)
+ */
+export const ZONES = ['rue', 'galerie', 'liaison', 'ciel', 'ciel-moyen', 'ciel-lointain', 'aerien', ...TYPES_CHEMIN] as const
+export type Zone = (typeof ZONES)[number]
+/** Profondeur à laquelle vit un truc : la rue, ou un plan du ciel derrière elle. */
+export type PlanVille = 'rue' | 'ciel-moyen' | 'ciel-lointain'
+
+export type Intervalle = [min: number, max: number]
+export interface Taille { l: number; h: number }
+
+/** Ce que tout truc peut savoir du monde qui l'entoure. Valeurs entre 0 et 1. */
+export interface Contexte {
+  moment: string
+  meteo: string
+  /** De 0 à 24 */
+  heure: number
+  /** 0 en plein jour, 1 en pleine nuit */
+  nuit: number
+  pluie: number
+  brume: number
+  vent: number
+  orage: number
+  mouille: number
+}
+
+export interface Apparition {
+  ou: Zone[]
+  /** Bâtiment : poids face aux autres bâtiments. Autres : nombre moyen par écran (500 px) de ville. */
+  frequence: number
+  max?: number
+  /** Bâtiment : largeurs de parcelle acceptées. */
+  largeur?: Intervalle
+  /** Bâtiment : peut servir de socle à une galerie, ou être posé dessus (il respecte place.socle et place.etagesMax). */
+  superposable?: boolean
+  /** Ciel et aérien : distance au haut de l'écran, en pixels. */
+  altitude?: Intervalle
+  /** Trottoir : distance à la façade, en pixels (0 à 40). */
+  profondeur?: Intervalle
+  /** Visiteur de passage : surgit de temps en temps (secondes entre deux) au lieu d'être là au départ. */
+  toutesLes?: Intervalle
+}
+
+/** Ce que l'on regarde en ce moment : à dessiner. */
+export interface Vue {
+  pose: string
+  image: number
+  /** Signes donnés par les réactions, ex. 'parapluie' */
+  marques: ReadonlySet<string>
+}
+
+export interface Pose { images?: number; ips?: number }
+
+export interface ApparenceDessinee<D> {
+  dessiner(p: Pinceau, moi: D, vue: Vue): void
+  poses?: Record<string, Pose>
+  /** false : ne pas retourner l'image quand le truc va à gauche (utile s'il porte du texte) */
+  miroir?: boolean
+}
+export interface ApparencePng {
+  /** Fichier posé à côté du truc. Une ligne par pose, une colonne par image, cases de la taille du truc. */
+  png: string
+  /** Même planche, seulement les pixels qui brillent la nuit. */
+  pngLumineux?: string
+  poses?: Record<string, Pose & { ligne?: number }>
+  miroir?: boolean
+}
+
+export interface Offre {
+  /** Ce qui est proposé : 'repas', 'perchoir', 'logement'... Vocabulaire libre. */
+  service: string
+  /** Position dans le repère du truc : (0,0) en haut à gauche, y = h au sol. */
+  x: number
+  y: number
+  places?: number
+  etiquettes?: string[]
+  /** Réservé à ceux qui ont une de ces étiquettes. */
+  pour?: string[]
+  /** Pose conseillée à celui qui l'utilise. */
+  pose?: string
+  /** Celui qui l'utilise disparaît à l'intérieur (porte). */
+  cache?: boolean
+}
+
+export interface Recherche {
+  service: string
+  /** L'offre doit porter toutes ces étiquettes. */
+  etiquettes?: string[]
+  /** Distance maximale à parcourir. */
+  rayon?: number
+}
+
+/** Ligne brisée empruntable, dans le repère du truc. Les chemins qui se touchent sont reliés. */
+export interface Chemin {
+  type: TypeChemin
+  points: [x: number, y: number][]
+  /** Trottoir étroit : place disponible devant la ligne, en pixels. */
+  profondeur?: number
+}
+
+export type Suite = string | Record<string, number>
+
+export interface Etat {
+  action: string
+  duree?: Intervalle
+  /** État suivant, ou poids de chaque état possible. 'partir' fait quitter la ville. */
+  puis?: Suite
+  /** État suivant en cas d'échec (rien de libre). Par défaut : l'état de départ. */
+  sinon?: string
+  /** Pour « utiliser » : une clé de `recherche`. */
+  besoin?: string
+  /** Pour « marcher » : chemins où flâner. */
+  sur?: TypeChemin[]
+  pose?: string
+}
+
+export interface Comportement { depart: string; etats: Record<string, Etat> }
+
+export interface Reaction {
+  quand(c: Contexte): boolean
+  /** Tirée au sort une fois par individu à chaque épisode. */
+  probabilite?: number
+  /** N'agit pas si l'individu porte déjà cette marque. */
+  saufSi?: string
+  marque?: string
+  vitesse?: number
+  /** Interrompt l'état en cours pour passer à celui-ci. */
+  etat?: string
+}
+
+export type Deplacement =
+  | { mode: 'chemins'; vitesse: Intervalle; emprunte: TypeChemin[] }
+  | { mode: 'vol'; vitesse: Intervalle | ((moi: any) => Intervalle) }
+
+export interface Place {
+  largeur: number
+  /** Où l'exemplaire apparaît : permet d'adapter sa taille à la profondeur. */
+  zone: Zone
+  /** Liaison : hauteur à franchir. */
+  hauteur: number
+  /** Bâtiment surmonté d'une galerie : s'arrêter net à GALERIE pixels, sans toit. */
+  socle: boolean
+  /** Bâtiment : nombre d'étages à ne pas dépasser. */
+  etagesMax: number
+  /** Galerie : positions des piliers. */
+  piliers: number[]
+}
+
+export interface DefTruc<D = any> {
+  id: string
+  nom: string
+  categorie: Categorie
+  etiquettes?: string[]
+  apparition: Apparition
+  /** Tire au sort ce qui rend chaque exemplaire unique. À écrire avant les champs qui utilisent `moi`. */
+  creer?(alea: Alea, place: Place): D
+  taille: Taille | ((moi: D) => Taille)
+  apparence: ApparenceDessinee<D> | ApparencePng
+  offre?: Offre[] | ((moi: D) => Offre[])
+  chemins?: (moi: D) => Chemin[]
+  recherche?: Record<string, string | Recherche>
+  deplacement?: Deplacement
+  comportement?: Comportement
+  reactions?: Reaction[]
+}
+
+export function definirTruc<D>(def: DefTruc<D>): DefTruc {
+  return def
+}
+
+export interface DefMoment {
+  id: string
+  nom: string
+  ordre: number
+  /** Heure (0 à 24) où ce moment bat son plein. Entre deux moments, l'ambiance se mélange. */
+  heure: number
+  /** Couleurs du ciel, de haut en bas. */
+  ciel: string[]
+  /** Lumière qui baigne la rue (multiplie les couleurs). */
+  ambiante: string
+  /** Teinte des immeubles du fond. */
+  lointain: string
+  moyen: string
+  nuages: string
+  /** Intensité des néons et fenêtres. */
+  lumieres: number
+  etoiles: number
+}
+export const definirMoment = (d: DefMoment) => d
+
+export interface DefMeteo {
+  id: string
+  nom: string
+  ordre: number
+  pluie: number
+  brume: number
+  /** Éclairs par minute */
+  eclairs: number
+  vent: number
+  nuages: number
+  assombrit: number
+}
+export const definirMeteo = (d: DefMeteo) => d

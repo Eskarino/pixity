@@ -1,0 +1,141 @@
+import { Ambiance } from './ambiance'
+import { Alea, hacher } from './hasard'
+import { Monde, PAS } from './monde'
+import { GALERIE, SOL, type DefTruc, type Zone } from './types'
+
+const ECRAN = 500
+
+/**
+ * Tirage par concours : chaque candidat reçoit une note qui ne dépend que de lui.
+ * Ajouter un truc ne change donc que les parcelles qu'il remporte.
+ */
+function concours(graine: number, cle: string, candidats: DefTruc[]): DefTruc | undefined {
+  let gagnant: DefTruc | undefined, min = Infinity
+  for (const t of candidats) {
+    const u = (hacher(graine, cle, t.id) + 1) / 4294967297
+    const note = -Math.log(u) / Math.max(1e-6, t.apparition.frequence)
+    if (note < min) { min = note; gagnant = t }
+  }
+  return gagnant
+}
+
+/** Combien de galeries : aucune, par endroits, ou presque partout. */
+export type Galeries = 'aucune' | 'quelques' | 'beaucoup'
+interface Parcelle { x: number; l: number }
+
+/** Choisit les suites de parcelles surmontées d'une galerie : [première, dernière]. */
+function troncons(graine: number, n: number, galeries: Galeries): [number, number][] {
+  if (galeries === 'aucune') return []
+  const alea = new Alea(graine, 'galeries'), partout = galeries === 'beaucoup'
+  const liste: [number, number][] = []
+  for (let i = alea.entier(0, partout ? 0 : 2); i < n - 1; ) {
+    const fin = Math.min(n - 1, i + alea.entier(partout ? 3 : 1, partout ? 5 : 3))
+    liste.push([i, fin])
+    i = fin + 1 + alea.entier(1, partout ? 1 : 4)
+  }
+  return liste
+}
+
+/** Les bâtiments hors galerie sont les mêmes quel que soit le réglage `galeries`. */
+export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambiance, galeries: Galeries = 'aucune'): Monde {
+  // 1. Les parcelles : elles ne dépendent que de la graine.
+  const alea = new Alea(graine, 'parcelles')
+  const parcelles: Parcelle[] = []
+  let x = 6
+  while (x < 1650) {
+    const l = alea.entier(96, 144)
+    parcelles.push({ x, l })
+    x += l + (alea.chance(0.3) ? alea.entier(16, 28) : 3)
+  }
+  const m = new Monde(graine, x, ambiance)
+
+  // 2. Un bâtiment par parcelle, et un second par-dessus là où court une galerie.
+  const batiments = trucs.filter((t) => t.categorie === 'batiment' && t.apparition.ou.includes('rue'))
+  const superposables = batiments.filter((t) => t.apparition.superposable)
+  const compte = new Map<DefTruc, number>()
+  const batir = (cle: string, p: Parcelle, candidats: DefTruc[], r: { y?: number; socle?: boolean; etagesMax?: number } = {}) => {
+    const t = concours(graine, cle, candidats.filter((t) => {
+      const [min, max] = t.apparition.largeur ?? [0, Infinity]
+      return p.l >= min && p.l <= max && (compte.get(t) ?? 0) < (t.apparition.max ?? Infinity)
+    }))
+    if (!t) return
+    compte.set(t, (compte.get(t) ?? 0) + 1)
+    m.ajouter(t, cle, { x: p.x, largeur: p.l, zone: 'rue', ...r })
+  }
+  const passerelles = trucs.filter((t) => t.apparition.ou.includes('galerie'))
+  const liaisons = trucs.filter((t) => t.apparition.ou.includes('liaison'))
+  const suites = passerelles.length && superposables.length ? troncons(graine, parcelles.length, galeries) : []
+  parcelles.forEach((p, i) => {
+    const suite = suites.find(([a, b]) => i >= a && i <= b)
+    if (!suite) return batir(`parcelle${i}`, p, batiments)
+    // Une longue galerie laisse une parcelle ouverte, où passe un ascenseur.
+    if (liaisons.length && suite[1] - suite[0] >= 2 && i === suite[0] + 1) {
+      m.ajouter(concours(graine, `liaison${i}`, liaisons)!, `parcelle${i}`, { x: p.x, largeur: p.l, hauteur: GALERIE, zone: 'liaison' })
+      return
+    }
+    batir(`parcelle${i}`, p, superposables, { socle: true })
+    batir(`galerie${i}`, p, superposables, { y: SOL - GALERIE, etagesMax: 3 })
+  })
+  for (const [a, b] of suites) {
+    const debut = parcelles[a]!.x - 6, fin = parcelles[b]!.x + parcelles[b]!.l + 6
+    const piliers = [2, ...parcelles.slice(a + 1, b + 1).map((p) => p.x - debut - 6), fin - debut - 8]
+    m.ajouter(concours(graine, `passerelle${a}`, passerelles)!, `passerelle${a}`, { x: debut, largeur: fin - debut, hauteur: GALERIE, piliers, z: 5, zone: 'galerie' })
+  }
+
+  // 3. Les décors, posés là où il reste de la place.
+  for (const t of trucs) if (t.categorie !== 'batiment' && !t.deplacement) poserDecors(m, t)
+  m.tracerReseau()
+
+  // 4. Ceux qui bougent.
+  for (const t of trucs) {
+    if (!t.deplacement) continue
+    if (t.apparition.toutesLes) m.attendreVisiteur(t)
+    else for (let i = 0; i < nombre(m, t); i++) m.faireVenir(t, String(i))
+  }
+  // La ville a déjà vécu un peu quand on la découvre.
+  for (let i = 0; i < 20 / PAS; i++) m.pas()
+  return m
+}
+
+function nombre(m: Monde, t: DefTruc): number {
+  const moyenne = (t.apparition.frequence * m.largeur) / ECRAN
+  const n = Math.floor(moyenne + new Alea(m.graine, 'nombre', t.id).suivant())
+  return Math.min(n, t.apparition.max ?? Infinity)
+}
+
+function poserDecors(m: Monde, t: DefTruc) {
+  const alea = new Alea(m.graine, 'decor', t.id)
+  const { altitude, profondeur } = t.apparition
+  const zones = t.apparition.ou.filter((z) => !['rue', 'galerie', 'liaison'].includes(z))
+  if (!zones.length) return
+  for (let i = 0, n = nombre(m, t); i < n; i++) {
+    const zone = alea.choisir(zones), place = emplacement(m, zone, alea, altitude, profondeur)
+    if (!place) continue
+    const e = m.ajouter(t, String(i), place)
+    if (zone === 'aerien') e.y += e.taille.h // altitude = haut du truc
+  }
+}
+
+function emplacement(m: Monde, zone: Zone, alea: Alea, altitude: [number, number] = [90, 150], profondeur: [number, number] = [2, 6]) {
+  if (zone === 'aerien') return { x: alea.entre(0, m.largeur), y: Math.round(alea.entre(...altitude)), z: 100, zone }
+  // Pas devant une offre (porte, siège) ni sur un autre décor.
+  const genes = [
+    ...m.offres.map((o) => m.positionOffre(o)),
+    ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y })),
+  ]
+  for (let essai = 0; essai < 25; essai++) {
+    let x = alea.entre(0, m.largeur), y = 0, z = 0
+    if (zone === 'trottoir') { const p = Math.round(alea.entre(...profondeur)); y = SOL + p; z = 10 + p }
+    else {
+      const surfaces = m.entites.filter((e) => e.truc.categorie === 'batiment').flatMap((e) =>
+        (e.truc.chemins?.(e.moi) ?? []).filter((c) => c.type === zone).flatMap((c) => c.points.slice(1).map((b, i) => ({ e, a: c.points[i]!, b }))))
+        .filter((s) => s.a[1] === s.b[1])
+      if (!surfaces.length) return null
+      const s = alea.choisir(surfaces)
+      x = s.e.x + alea.entre(s.a[0] + 6, Math.max(s.a[0] + 6, s.b[0] - 24))
+      y = s.e.y - s.e.taille.h + s.a[1]
+    }
+    if (genes.every((g) => Math.abs(m.reseau.ecart(x + 8, g.x)) > 18 || Math.abs(g.y - y) > 45)) return { x: Math.round(x), y: Math.round(y), z, zone }
+  }
+  return null
+}

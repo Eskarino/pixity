@@ -1,0 +1,179 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { Ambiance, courseSoleil } from '@/moteur/ambiance'
+import { genererVille } from '@/moteur/generateur'
+import type { Monde } from '@/moteur/monde'
+import { chargerBibliotheque, METEOS, MOMENTS, verifierTruc } from '@/moteur/registre'
+import { definirTruc, GALERIE, SOL, type DefTruc } from '@/moteur/types'
+
+let trucs: DefTruc[]
+beforeAll(async () => {
+  const b = await chargerBibliotheque()
+  expect(b.erreurs).toEqual([])
+  trucs = b.trucs
+})
+
+const ville = (graine: number, liste = trucs, meteo = 'beau') => genererVille(graine, liste, new Ambiance(MOMENTS, METEOS, 'nuit', meteo))
+const portrait = (m: Monde) => JSON.stringify(m.entites.map((e) => [e.truc.id, e.x, e.y, e.etat, e.moi]))
+const passer = (m: Monde, s: number, chaquePas?: () => void) => { for (let i = 0; i < s * 60; i++) { m.pas(); chaquePas?.() } }
+
+const minimal = (d: Partial<DefTruc>): DefTruc =>
+  definirTruc({ id: 'essai', nom: 'Essai', categorie: 'decor', apparition: { ou: ['trottoir'], frequence: 3 }, taille: { l: 10, h: 10 }, apparence: { dessiner() {} }, ...d })
+
+describe('graine', () => {
+  it('redonne la même ville, et le même déroulement', () => {
+    const [a, b] = [ville(42), ville(42)]
+    expect(portrait(a)).toBe(portrait(b))
+    passer(a, 30); passer(b, 30)
+    expect(portrait(a)).toBe(portrait(b))
+  })
+  it('change la ville quand elle change', () => expect(portrait(ville(1))).not.toBe(portrait(ville(2))))
+  it('ajouter un bâtiment ne modifie que les parcelles remportées', () => {
+    const modele = trucs.find((t) => t.id === 'ramen')!
+    const bats = (m: Monde) => m.entites.filter((e) => e.truc.categorie === 'batiment').map((e) => JSON.stringify([e.x, e.truc.id, e.moi]))
+    const avant = bats(ville(7)), apres = bats(ville(7, [...trucs, { ...modele, id: 'nouveau', apparition: { ...modele.apparition, frequence: 0.3 } }]))
+    expect(apres.length).toBe(avant.length)
+    apres.forEach((b, i) => { if (!b.includes('"nouveau"')) expect(b).toBe(avant[i]) })
+  })
+})
+
+describe('vie de la ville', () => {
+  it('chacun trouve ses services, sans dépasser les places ni se perdre', () => {
+    const vus = new Set<string>()
+    for (const graine of [3, 1798]) {
+      const m = ville(graine)
+      passer(m, 240, () => {
+        for (const o of m.offres) if (o.occupants.size > (o.def.places ?? 1)) throw new Error('place prise deux fois')
+        for (const e of m.entites) {
+          if (!Number.isFinite(e.x + e.y) || e.y < -30 || e.y > 300) throw new Error(`${e.truc.id} perdu en ${e.x},${e.y}`)
+          if (e.utilise) vus.add(`${e.truc.id}:${e.cible!.def.service}`)
+        }
+      })
+    }
+    for (const attendu of ['passant:repas', 'passant:jeu', 'passant:achats', 'passant:verre', 'passant:logement', 'passant:point-de-vue', 'chat:perchoir', 'chat:gamelle', 'chat:compagnie', 'voiture-volante:stationnement'])
+      expect([...vus]).toContain(attendu)
+  })
+  it('personne ne se téléporte', () => {
+    const m = ville(5)
+    const avant = new Map(m.entites.map((e) => [e, [e.x, e.y]]))
+    passer(m, 60, () => {
+      for (const e of m.entites) {
+        const p = avant.get(e)
+        if (p && Math.hypot(m.reseau.ecart(p[0]!, e.x), e.y - p[1]!) > 3) throw new Error(`${e.truc.id} saute de ${p} à ${e.x},${e.y} (${e.etat})`)
+        avant.set(e, [e.x, e.y])
+      }
+    })
+  })
+  it('la pluie fait sortir des parapluies ou presser le pas, puis tout redevient normal', () => {
+    const m = ville(11)
+    const passants = m.entites.filter((e) => e.truc.id === 'passant')
+    m.ambiance.choisirMeteo('pluie')
+    passer(m, 12)
+    const abrites = passants.filter((e) => e.marques.has('parapluie'))
+    expect(abrites.length).toBeGreaterThan(passants.length * 0.3)
+    expect(abrites.length).toBeLessThan(passants.length)
+    for (const e of passants) expect(e.allure > 1).toBe(!e.marques.has('parapluie'))
+    m.ambiance.choisirMeteo('beau')
+    passer(m, 12)
+    for (const e of passants) { expect(e.marques.size).toBe(0); expect(e.allure).toBe(1) }
+  })
+})
+
+describe('heure, sauts et profondeur', () => {
+  it('le soleil se lève, monte puis se couche, et le cycle fait le tour des moments', () => {
+    const [matin, midi, soir] = [7, 13, 19].map(courseSoleil) as [number, number, number][]
+    expect(matin[0]).toBeLessThan(midi[0]); expect(midi[0]).toBeLessThan(soir[0])
+    expect(midi[1]).toBeLessThan(matin[1]); expect(midi[1]).toBeLessThan(soir[1])
+    expect(courseSoleil(1)[2]).toBe(0)
+    const a = new Ambiance(MOMENTS, METEOS, 'aube'), vus: string[] = []
+    a.cycle = true
+    for (let i = 0; i < 240 * 60; i++) { a.avancer(1 / 60); if (vus.at(-1) !== a.moment.id) vus.push(a.moment.id) }
+    expect(vus).toEqual(['aube', 'jour', 'crepuscule', 'nuit', 'aube'])
+    for (const m of MOMENTS) { a.cycle = false; a.choisirMoment(m.id); for (let i = 0; i < 400; i++) a.avancer(1 / 60); expect([a.moment.id, a.heure]).toEqual([m.id, m.heure]) }
+  })
+  it('le chat saute en parabole et ne reste jamais suspendu', () => {
+    const m = ville(12), chats = m.entites.filter((e) => e.truc.id === 'chat')
+    let bonds = 0
+    passer(m, 240, () => {
+      for (const e of chats) {
+        const a = m.reseau.aretes[e.lieu!.arete]!
+        if (a.type !== 'saut') continue
+        if (e.etat === 'assis') throw new Error('assis en plein saut')
+        const t = e.lieu!.d / a.long
+        if (t > 0.45 && t < 0.55 && e.y < m.reseau.position(e.lieu!).y + e.dy - 4) bonds++
+      }
+    })
+    expect(bonds).toBeGreaterThan(0)
+  })
+  it('les voitures proches sont grandes, et seules elles se garent', () => {
+    const m = ville(3), v = m.entites.filter((e) => e.truc.id === 'voiture-volante')
+    const l = (plan: string) => v.filter((e) => e.plan === plan).map((e) => e.taille.l)
+    expect(new Set(l('rue'))).toEqual(new Set([54]))
+    expect(new Set(l('ciel-moyen'))).toEqual(new Set([28]))
+    expect(new Set(l('ciel-lointain'))).toEqual(new Set([14]))
+    passer(m, 200, () => { for (const e of v) if (e.cible && e.plan !== 'rue') throw new Error('garée depuis le lointain') })
+  })
+})
+
+describe('galeries', () => {
+  const HAUT = SOL - GALERIE
+  it('ajoutent des boutiques en hauteur sans changer les bâtiments voisins', () => {
+    const bats = (m: Monde, y: number) => m.entites.filter((e) => e.truc.categorie === 'batiment' && e.y === y)
+    for (const graine of [1, 21, 1798]) {
+      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), 'quelques'), simple = bats(ville(graine), SOL).map((e) => JSON.stringify([e.x, e.truc.id, e.moi]))
+      const socles = bats(m, SOL).filter((e) => e.taille.h === GALERIE)
+      expect(socles.length).toBeGreaterThan(1)
+      expect(bats(m, HAUT).map((e) => e.x)).toEqual(socles.map((e) => e.x))
+      for (const e of bats(m, SOL)) if (!socles.includes(e)) expect(simple).toContain(JSON.stringify([e.x, e.truc.id, e.moi]))
+    }
+  })
+  it('sont accessibles depuis la rue, et fréquentées', () => {
+    for (const graine of [3, 21]) {
+      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), 'quelques')
+      const passant = trucs.find((t) => t.id === 'passant')!, types = (passant.deplacement as unknown as { emprunte: never[] }).emprunte
+      const trajets = m.reseau.explorer(m.reseau.plusProche(0, SOL, ['trottoir'])!, types)
+      m.reseau.aretes.forEach((a, arete) => { if (a.profondeur) expect(trajets.coutVers({ arete, d: 0 })).toBeLessThan(Infinity) })
+      const clients = new Set(), montes = new Set(), rue = new Set(m.entites.filter((e) => e.truc === passant && e.y >= SOL))
+      passer(m, 240, () => {
+        for (const e of m.entites) {
+          if (e.truc !== passant || !e.lieu) continue
+          if (e.utilise && e.cible!.proprio.y === HAUT && e.cible!.proprio.truc.categorie === 'batiment') clients.add(e)
+          const a = m.reseau.aretes[e.lieu.arete]!
+          if (a.profondeur && rue.has(e)) montes.add(e)
+          if (a.profondeur && e.etat === 'flaner' && e.tEtat > 0.1 && !e.attente && (e.z <= 5 || e.z >= 7) && e.dy >= 0) throw new Error(`mal placé sur la galerie : z ${e.z}`)
+        }
+      })
+      expect(clients.size).toBeGreaterThan(2)
+      expect(montes.size).toBeGreaterThan(2)
+    }
+  })
+})
+
+describe('ajouter un truc sans toucher au reste', () => {
+  it('un nouveau fournisseur est trouvé par ceux qui cherchent', () => {
+    const stand = minimal({ id: 'stand', offre: [{ service: 'repas', x: 5, y: 10 }] })
+    const m = ville(9, [...trucs.filter((t) => t.id !== 'ramen'), stand])
+    let servi = false
+    passer(m, 180, () => { servi ||= m.entites.some((e) => e.utilise && e.cible?.proprio.truc === stand) })
+    expect(servi).toBe(true)
+  })
+  it('un visiteur de passage arrive puis repart', () => {
+    const drone = minimal({
+      id: 'drone', categorie: 'vehicule', apparition: { ou: ['ciel'], frequence: 0, toutesLes: [10, 20] }, deplacement: { mode: 'vol', vitesse: [20, 20] },
+      comportement: { depart: 'passer', etats: { passer: { action: 'voler', duree: [5, 5], puis: 'partir' } } },
+    })
+    const m = ville(9, [...trucs, drone])
+    const compte: number[] = []
+    passer(m, 60, () => compte.push(m.entites.filter((e) => e.truc === drone).length))
+    expect(Math.max(...compte)).toBe(1)
+    expect(Math.min(...compte)).toBe(0)
+  })
+  it('une ville sans service ne bloque personne', () => {
+    const m = ville(9, trucs.filter((t) => t.categorie !== 'batiment'))
+    passer(m, 60)
+    expect(m.entites.length).toBeGreaterThan(0)
+  })
+  it('les erreurs sont expliquées', () => {
+    const e = verifierTruc(minimal({ apparition: { ou: ['mer' as never], frequence: 1 }, comportement: { depart: 'x', etats: { a: { action: 'nager', puis: 'b' } } } })).join('\n')
+    for (const mot of ['zone inconnue « mer »', 'action inconnue « nager »', "l'état inconnu « x »", "l'état inconnu « b »"]) expect(e).toContain(mot)
+  })
+})

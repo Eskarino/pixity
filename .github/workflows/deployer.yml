@@ -1,0 +1,29 @@
+# À chaque push : teste, construit, puis range le site prêt à servir dans la branche « ovh ».
+# L'hébergement OVH doit être relié à cette branche-là, pas à main.
+name: Déployer
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deployer
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publier dans la branche ovh
+        run: bash .github/publier.sh
