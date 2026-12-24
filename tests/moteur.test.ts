@@ -128,6 +128,24 @@ describe('heure, sauts et profondeur', () => {
     }
   })
 
+  it('les distributeurs ne se chevauchent pas, ne bouchent aucun service, et servent', () => {
+    let servis = 0
+    for (const graine of [3, 42, 1798]) {
+      const m = ville(graine), machines = m.entites.filter((e) => e.truc.id === 'distributeur')
+      expect(machines.length).toBeGreaterThan(0)
+      for (const e of machines) {
+        const libre = (x: number, marge: number) => Math.abs(m.reseau.ecart(e.x + e.taille.l / 2, x)) >= e.taille.l / 2 + marge
+        for (const o of m.offres) {
+          if (!o.proprio.fixe || o.proprio === e) continue
+          const p = m.positionOffre(o)
+          if (Math.abs(p.y - e.y) < 20) expect(libre(p.x, 7)).toBe(true)
+        }
+        for (const v of machines) if (v !== e) expect(libre(v.x, 0) && libre(v.x + v.taille.l, 0)).toBe(true)
+      }
+      passer(m, 90, () => { if (m.entites.some((e) => e.utilise && e.cible!.proprio.truc.id === 'distributeur')) servis++ })
+    }
+    expect(servis).toBeGreaterThan(0)
+  })
   it('les câbles pendent entre deux accroches, sans être trop longs ni toucher les vitrines', () => {
     for (const graine of [1, 42, 1798]) for (const galeries of ['aucune', 'beaucoup'] as const) {
       const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), galeries)

@@ -27,15 +27,15 @@ Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là
 
 S'il contient une erreur (zone inconnue, état qui n'existe pas...), il est écarté et un bandeau rouge explique pourquoi. Le reste de la ville continue de tourner.
 
-Exemple complet, une borne à boissons où les passants viennent se servir parce qu'elle offre un `repas` :
+Exemple complet, une borne à boissons où les passants viennent se servir parce qu'elle offre un `repas` (version simplifiée de `distributeur.ts`, qui en aligne jusqu'à trois) :
 
 ```ts
-// src/trucs/decors/distributeur.ts
+// src/trucs/decors/borne.ts
 import { definirTruc } from '@/kit'
 
 export default definirTruc({
-  id: 'distributeur',
-  nom: 'Distributeur',
+  id: 'borne',
+  nom: 'Borne à boissons',
   categorie: 'decor',
   apparition: { ou: ['trottoir'], frequence: 1 },
   creer: (alea) => ({ couleur: alea.choisir(['#e0465f', '#4a8af0']) }),
@@ -79,6 +79,8 @@ export default definirTruc({
 `creer(alea, place)` reçoit `place.zone` : un même truc peut ainsi être grand de près et petit au loin (voir `voiture-volante.ts`). La vitesse peut aussi en dépendre : `vitesse: (moi) => [10, 20]`.
 
 `galerie` et `liaison` sont réservés aux passerelles et à ce qui y monte (voir `galerie.ts` et `tube-ascenseur.ts`).
+
+`largeur: [17, 54]` réserve à un décor une place de cette largeur, tirée au sort et transmise dans `place.largeur`, sans gêner portes, sièges ni pieds d'escalier (voir `distributeur.ts`).
 
 `espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard (voir `lampadaire.ts`).
 

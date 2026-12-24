@@ -119,7 +119,7 @@ function nombre(m: Monde, t: DefTruc, foule = 1): number {
 
 function poserDecors(m: Monde, t: DefTruc) {
   const alea = new Alea(m.graine, 'decor', t.id)
-  const { altitude, profondeur } = t.apparition
+  const { altitude, profondeur, largeur } = t.apparition
   const zones = t.apparition.ou.filter((z) => !['rue', 'galerie', 'liaison'].includes(z))
   if (!zones.length) return
   if (t.apparition.espacement) {
@@ -132,9 +132,12 @@ function poserDecors(m: Monde, t: DefTruc) {
   }
   if (t.apparition.tendu) return tendre(m, t, alea)
   for (let i = 0, n = nombre(m, t); i < n; i++) {
-    const zone = alea.choisir(zones), place = emplacement(m, zone, alea, altitude, profondeur)
+    const zone = alea.choisir(zones)
+    let l = largeur ? alea.entier(...largeur) : typeof t.taille === 'object' ? t.taille.l : 16
+    let place = emplacement(m, zone, alea, l, altitude, profondeur)
+    if (!place && largeur) place = emplacement(m, zone, alea, l = largeur[0], altitude, profondeur) // plus petit, il tiendra peut-être
     if (!place) continue
-    const e = m.ajouter(t, String(i), place)
+    const e = m.ajouter(t, String(i), { ...place, largeur: largeur && l })
     if (zone === 'aerien') e.y += e.taille.h // altitude = haut du truc
   }
 }
@@ -167,26 +170,38 @@ function tendre(m: Monde, t: DefTruc, alea: Alea) {
   }
 }
 
-function emplacement(m: Monde, zone: Zone, alea: Alea, altitude: [number, number] = [90, 150], profondeur: [number, number] = [2, 6]) {
+/** Une place libre, large de `l` pixels. */
+function emplacement(m: Monde, zone: Zone, alea: Alea, l: number, altitude: [number, number] = [90, 150], profondeur: [number, number] = [2, 6]) {
   if (zone === 'aerien') return { x: alea.entre(0, m.largeur), y: Math.round(alea.entre(...altitude)), z: 100, zone }
-  // Pas devant une offre (porte, siège) ni sur un autre décor.
+  // Pas devant une offre (porte, siège), ni au pied d'un escalier ou d'un ascenseur, ni sur un autre décor.
   const genes = [
-    ...m.offres.map((o) => m.positionOffre(o)),
-    ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y })),
+    ...m.offres.map((o) => ({ ...m.positionOffre(o), demi: 0, dy: 45 })),
+    ...m.entites.filter((e) => e.fixe).flatMap((e) => (e.truc.chemins?.(e.moi) ?? []).filter((c) => c.type === 'escalier' || c.type === 'ascenseur')
+      .flatMap((c) => c.points.map(([px, py]) => ({ x: e.x + px, y: e.y - e.taille.h + py, demi: 0, dy: 20 })))),
+    ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y, demi: e.taille.l / 2, dy: 20 })),
   ]
+  const libre = (x: number, y: number) => genes.every((g) => Math.abs(m.reseau.ecart(x + l / 2, g.x)) >= l / 2 + g.demi + 7 || Math.abs(g.y - y) > g.dy)
+  const batiments = m.entites.filter((e) => e.truc.categorie === 'batiment')
+  if (zone === 'trottoir') {
+    const p = Math.round(alea.entre(...profondeur)), y = SOL + p
+    const places = Array.from({ length: Math.floor(m.largeur) }, (_, x) => x).filter((x) => libre(x, y))
+    if (!places.length) return null
+    // Parmi quelques places au hasard, celle qui cache le moins les façades : plutôt une ruelle qu'une vitrine.
+    const cachees = (x: number) => batiments.reduce((s, e) => {
+      const d = m.reseau.ecart(e.x, x)
+      return e.y === SOL ? s + Math.max(0, Math.min(d + l, e.taille.l) - Math.max(d, 0)) : s
+    }, 0)
+    const x = Array.from({ length: 6 }, () => alea.choisir(places)).reduce((a, b) => (cachees(b) < cachees(a) ? b : a))
+    return { x, y, z: 10 + p, zone }
+  }
+  const surfaces = batiments.flatMap((e) =>
+    (e.truc.chemins?.(e.moi) ?? []).filter((c) => c.type === zone).flatMap((c) => c.points.slice(1).map((b, i) => ({ e, a: c.points[i]!, b }))))
+    .filter((s) => s.a[1] === s.b[1])
+  if (!surfaces.length) return null
   for (let essai = 0; essai < 25; essai++) {
-    let x = alea.entre(0, m.largeur), y = 0, z = 0
-    if (zone === 'trottoir') { const p = Math.round(alea.entre(...profondeur)); y = SOL + p; z = 10 + p }
-    else {
-      const surfaces = m.entites.filter((e) => e.truc.categorie === 'batiment').flatMap((e) =>
-        (e.truc.chemins?.(e.moi) ?? []).filter((c) => c.type === zone).flatMap((c) => c.points.slice(1).map((b, i) => ({ e, a: c.points[i]!, b }))))
-        .filter((s) => s.a[1] === s.b[1])
-      if (!surfaces.length) return null
-      const s = alea.choisir(surfaces)
-      x = s.e.x + alea.entre(s.a[0] + 6, Math.max(s.a[0] + 6, s.b[0] - 24))
-      y = s.e.y - s.e.taille.h + s.a[1]
-    }
-    if (genes.every((g) => Math.abs(m.reseau.ecart(x + 8, g.x)) > 18 || Math.abs(g.y - y) > 45)) return { x: Math.round(x), y: Math.round(y), z, zone }
+    const s = alea.choisir(surfaces)
+    const x = s.e.x + alea.entre(s.a[0] + 6, Math.max(s.a[0] + 6, s.b[0] - l - 8)), y = s.e.y - s.e.taille.h + s.a[1]
+    if (libre(x, y)) return { x: Math.round(x), y: Math.round(y), z: 0, zone }
   }
   return null
 }

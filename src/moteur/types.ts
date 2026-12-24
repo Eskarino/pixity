@@ -50,7 +50,7 @@ export interface Apparition {
   /** Bâtiment : poids face aux autres bâtiments. Autres : nombre moyen par écran (500 px) de ville. */
   frequence: number
   max?: number
-  /** Bâtiment : largeurs de parcelle acceptées. */
+  /** Bâtiment : largeurs de parcelle acceptées. Décor posé : place à garder libre, tirée au sort et transmise dans `place.largeur`. */
   largeur?: Intervalle
   /** Bâtiment : peut servir de socle à une galerie, ou être posé dessus (il respecte place.socle et place.etagesMax). */
   superposable?: boolean
