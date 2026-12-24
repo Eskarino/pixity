@@ -197,6 +197,16 @@ export interface DefTruc<D = any> {
   deplacement?: Deplacement
   comportement?: Comportement
   reactions?: Reaction[]
+  /** Chance d'arriver accompagné (0 à 1) : les deux ont les mêmes envies et ne se quittent pas. */
+  enDuo?: number
+  /** S'arrête discuter quand il croise une connaissance. Prend la pose « parler » s'il en a une. */
+  rencontre?: {
+    /** Étiquette de ceux qu'il peut connaître */
+    avec: string
+    /** Part d'entre eux qu'il connaît (0 à 1) : toujours les mêmes dans une ville donnée */
+    connait: number
+    duree: Intervalle
+  }
 }
 
 export function definirTruc<D>(def: DefTruc<D>): DefTruc {

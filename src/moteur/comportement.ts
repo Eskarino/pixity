@@ -1,4 +1,5 @@
 import type { Entite, OffreActive } from './entite'
+import { hacher } from './hasard'
 import type { Monde } from './monde'
 import { type Etat, type Recherche, type TypeChemin } from './types'
 
@@ -113,7 +114,8 @@ function chercher(m: Monde, e: Entite, besoin: string): boolean {
   const brut = e.truc.recherche![besoin]!
   const r: Recherche = typeof brut === 'string' ? { service: brut } : brut
   const rayon = r.rayon ?? 600
-  const libres = m.offres.filter((o) => convient(e, o, r))
+  // À deux, on ne va que là où il y a de la place pour deux.
+  const libres = m.offres.filter((o) => convient(e, o, r) && (!e.compagnon || placeVoisine(m, e.compagnon, o, r)))
   if (!libres.length) return false
   const trajets = e.lieu ? m.reseau.explorer(e.lieu, emprunte(e)) : null
   let choix: { o: OffreActive; acces: Lieu2; note: number } | null = null
@@ -136,10 +138,34 @@ function chercher(m: Monde, e: Entite, besoin: string): boolean {
   e.cible = choix.o
   choix.o.occupants.add(e)
   if (trajets) e.route = trajets.routeVers(choix.acces!)
+  const c = e.compagnon, sienne = c && placeVoisine(m, c, choix.o, r)
+  if (c && sienne) {
+    lacher(c)
+    c.cible = sienne
+    c.tTrajet = c.tEtat = 0
+    c.duree = Infinity // il reste tant que l'autre reste
+    sienne.occupants.add(c)
+    const acces = c.lieu && accesA(m, c, sienne)
+    if (acces) c.route = m.reseau.explorer(c.lieu!, emprunte(c)).routeVers(acces)
+  }
   return true
 }
 
+/** Une place pour le compagnon : la même offre s'il en reste deux, sinon juste à côté. */
+function placeVoisine(m: Monde, c: Entite, o: OffreActive, r: Recherche): OffreActive | undefined {
+  if ((o.def.places ?? 1) - o.occupants.size >= (o.occupants.has(c.meneur!) ? 1 : 2)) return o
+  const p = positionOffre(o)
+  let mieux: OffreActive | undefined, min = 45
+  for (const v of m.offres) {
+    if (v === o || v.proprio !== o.proprio || !convient(c, v, r)) continue
+    const q = positionOffre(v), d = Math.abs(q.x - p.x)
+    if (Math.abs(q.y - p.y) < 6 && d < min) { min = d; mieux = v }
+  }
+  return mieux
+}
+
 function lacher(e: Entite) {
+  if (e.compagnon) lacher(e.compagnon)
   e.cible?.occupants.delete(e)
   e.cible = null
   e.utilise = false
@@ -252,9 +278,10 @@ export const ACTIONS: Record<string, Action> = {
 }
 
 export function changerEtat(m: Monde, e: Entite, nom: string) {
+  taire(m, e)
   const etats = e.truc.comportement!.etats
   ACTIONS[etats[e.etat]?.action ?? '']?.sortir?.(m, e)
-  if (nom === 'partir') { e.partant = true; return }
+  if (nom === 'partir') { separer(m, e); e.partant = true; return }
   const etat = etats[nom]!
   e.etat = nom
   e.tEtat = 0
@@ -279,8 +306,10 @@ export function vivre(m: Monde, e: Entite, dt: number) {
   e.opacite += Math.sign(vise - e.opacite) * Math.min(Math.abs(vise - e.opacite), dt * (e.truc.apparition.toutesLes ? 0.4 : 2.5))
   const c = e.truc.comportement
   if (!c || e.partant) return
+  if (e.meneur) return accompagner(m, e, e.meneur, dt)
   reagir(m, e, dt)
   if (e.partant) return
+  if (e.bavarde) return bavarder(m, e, dt)
   if (e.attente > 0) {
     prendrePose(e, 'debout')
     if ((e.attente -= dt) <= 0) changerEtat(m, e, e.etat)
@@ -313,4 +342,125 @@ function reagir(m: Monde, e: Entite, dt: number) {
     if (s.tire && r.etat && !e.cache && r.etat !== e.etat) { e.attente = 0; changerEtat(m, e, r.etat) }
   })
   if (change) e.allure = liste.reduce((v, r, i) => (e.reactions[i]!.tire && r.vitesse ? v * r.vitesse : v), 1)
+}
+
+// ---------------------------------------------------------------- À deux
+
+/** Distance entre deux personnes qui marchent ensemble */
+const COUDE_A_COUDE = 10
+
+export function former(m: Monde, meneur: Entite, e: Entite) {
+  if (!meneur.lieu || !e.lieu) return
+  lacher(e)
+  e.meneur = meneur
+  meneur.compagnon = e
+  e.lieu = { ...meneur.lieu }
+  // L'un marche un peu plus près des façades que l'autre.
+  e.profondeur = meneur.profondeur + (meneur.profondeur > 15 ? -5 : 5)
+  e.vitesse = meneur.vitesse
+  e.dx = -meneur.dir * COUDE_A_COUDE
+  e.dy = recul(m, e)
+  e.dir = meneur.dir
+  poser(m, e)
+}
+
+function separer(m: Monde, e: Entite) {
+  const autre = e.meneur ?? e.compagnon
+  if (!autre) return
+  const suiveur = e.meneur ? e : autre
+  e.meneur = e.compagnon = autre.meneur = autre.compagnon = null
+  lacher(suiveur)
+  suiveur.etat = '' // il n'avait pas d'état à lui
+  if (suiveur !== e) changerEtat(m, suiveur, suiveur.truc.comportement!.depart)
+}
+
+const longueur = (e: Entite) => e.route.reduce((s, r, i) => s + Math.abs(r.vers - (i || r.arete !== e.lieu!.arete ? r.de : e.lieu!.d)), 0)
+
+/** Vie du compagnon : il va où va le meneur, à son pas, et profite des mêmes endroits. */
+function accompagner(m: Monde, e: Entite, c: Entite, dt: number) {
+  e.etat = c.etat
+  e.allure = c.allure
+  if (e.marques.size !== c.marques.size || [...c.marques].some((x) => !e.marques.has(x))) {
+    e.marques.clear()
+    for (const x of c.marques) e.marques.add(x)
+  }
+  if (e.cible) {
+    if (ACTIONS.utiliser!.avancer(m, e, c.truc.comportement!.etats[c.etat]!, dt) === 'echec') lacher(e)
+    return
+  }
+  const but = !c.bavarde && c.attente <= 0 ? c.route.at(-1) : undefined
+  const ex = m.reseau.ecart(e.x, c.x), ey = c.y - c.dy - (e.y - e.dy)
+  const pose = m.reseau.aretes[e.lieu!.arete]!.type !== 'ascenseur'
+  if (!but && pose && Math.hypot(ex, ey) < COUDE_A_COUDE * 1.8) {
+    // Arrêtés ensemble : pas l'un sur l'autre, et tournés vers celui à qui on parle.
+    e.route = []
+    const place = Math.abs(ex) < COUDE_A_COUDE - 1 && Math.abs(ey) < 3 ? e.dx - (Math.sign(ex) || c.dir) * 2 : e.dx
+    decaler(e, place, recul(m, e), 12 * dt)
+    poser(m, e)
+    const vers = m.reseau.ecart(e.x, (c.bavarde?.avec ?? c).x)
+    if (Math.abs(vers) > 2) e.dir = vers > 0 ? 1 : -1
+    prendrePose(e, 'debout')
+    return
+  }
+  const vise: NonNullable<Lieu2> = but ? { arete: but.arete, d: but.vers } : c.lieu!
+  const fin = e.route.at(-1)
+  if (!fin || fin.arete !== vise.arete || Math.abs(fin.vers - vise.d) > 1) e.route = m.reseau.explorer(e.lieu!, emprunte(e)).routeVers(vise)
+  // Il presse ou ralentit le pas pour rester à côté, devant ou derrière selon le hasard des demi-tours.
+  const retard = but ? longueur(e) - longueur(c) : COUDE_A_COUDE * 2
+  const presse = Math.max(0.5, Math.min(1.6, 1 + (retard - (retard < -2 ? -1 : 1) * COUDE_A_COUDE) / 25))
+  const vitesse = e.vitesse
+  e.vitesse = vitesse * presse
+  if (suivre(m, e, dt)) prendrePose(e, 'debout')
+  poser(m, e)
+  e.vitesse = vitesse
+}
+
+// ---------------------------------------------------------------- Rencontres
+
+const PAUSE_BAVARDAGE = 45
+
+/** Deux personnes se connaissent, ou pas : la réponse ne change jamais au cours de la vie de la ville. */
+const seConnaissent = (m: Monde, a: Entite, b: Entite) =>
+  hacher(m.graine, 'connaissance', Math.min(a.id, b.id), Math.max(a.id, b.id)) / 2 ** 32 < Math.min(a.truc.rencontre!.connait, b.truc.rencontre!.connait)
+
+const disponible = (m: Monde, e: Entite) =>
+  !!e.truc.rencontre && !!e.lieu && !e.meneur && !e.bavarde && !e.partant && e.opacite >= 1 && e.attente <= 0 && e.allure < 1.3 && m.temps >= e.bavardeApres &&
+  e.truc.comportement?.etats[e.etat]?.action === 'marcher' && m.reseau.aretes[e.lieu.arete]!.type === 'trottoir'
+
+/** Repère ceux qui se croisent sur le trottoir et se connaissent. */
+export function croiser(m: Monde) {
+  const libres = m.entites.filter((e) => disponible(m, e)).sort((a, b) => a.x - b.x)
+  for (let i = 0; i < libres.length; i++) {
+    const a = libres[i]!
+    if (a.bavarde || a.dir < 0) continue // a vient de la gauche, b de la droite
+    for (let j = i + 1; j < libres.length && libres[j]!.x - a.x <= 18; j++) {
+      const b = libres[j]!
+      if (b.bavarde || b.dir > 0 || b.x - a.x < 10 || Math.abs(a.y - a.dy - (b.y - b.dy)) > 4) continue
+      const [ra, rb] = [a.truc.rencontre!, b.truc.rencontre!]
+      if (!a.truc.etiquettes?.includes(rb.avec) || !b.truc.etiquettes?.includes(ra.avec) || !seConnaissent(m, a, b)) continue
+      const reste = a.alea.entre(...ra.duree)
+      a.bavarde = { avec: b, reste }
+      b.bavarde = { avec: a, reste }
+      for (const e of [a, b]) prendrePose(e, 'parler', 'debout')
+      // Chacun son tour : l'un parle pendant que l'autre écoute.
+      const { images = 1, ips = 6 } = b.truc.apparence.poses?.[b.pose] ?? {}
+      a.tPose = 0
+      b.tPose = images / ips / 2
+      break
+    }
+  }
+}
+
+function bavarder(m: Monde, e: Entite, dt: number) {
+  const b = e.bavarde!, vers = m.reseau.ecart(e.x, b.avec.x)
+  if (Math.abs(vers) > 1) e.dir = vers > 0 ? 1 : -1
+  decaler(e, 0, recul(m, e), 12 * dt)
+  poser(m, e)
+  if ((b.reste -= dt) <= 0) taire(m, e)
+}
+
+/** Fin de la discussion, pour les deux. */
+function taire(m: Monde, e: Entite) {
+  if (!e.bavarde) return
+  for (const x of [e.bavarde.avec, e]) { x.bavarde = null; x.bavardeApres = m.temps + PAUSE_BAVARDAGE }
 }

@@ -92,6 +92,34 @@ describe('heure, sauts et profondeur', () => {
     expect(genererVille(42, trucs, new Ambiance(MOMENTS, METEOS), 'aucune', 5).entites.filter((e) => e.truc.id === 'passant').length).toBe(base * 5)
   })
 
+  it('ceux qui sont à deux restent ensemble et profitent des mêmes endroits', () => {
+    const m = ville(42), duos = m.entites.filter((e) => e.meneur)
+    expect(duos.length).toBeGreaterThan(2)
+    let loin = 0, total = 0, ensemble = 0
+    passer(m, 240, () => {
+      for (const e of duos) {
+        const c = e.meneur!
+        total++
+        if (Math.hypot(m.reseau.ecart(e.x, c.x), e.y - c.y) > 50) loin++
+        if (e.utilise && c.utilise) { ensemble++; if (e.cible!.proprio !== c.cible!.proprio) throw new Error('chacun de son côté') }
+      }
+    })
+    expect(loin / total).toBeLessThan(0.05)
+    expect(ensemble).toBeGreaterThan(0)
+  })
+  it('des connaissances qui se croisent discutent face à face, puis repartent', () => {
+    const m = ville(42), paires = new Set<string>()
+    passer(m, 240, () => {
+      for (const e of m.entites) if (e.bavarde) {
+        const b = e.bavarde.avec
+        if (b.bavarde?.avec !== e || Math.abs(m.reseau.ecart(e.x, b.x)) > 40) throw new Error('parle tout seul')
+        paires.add([e.id, b.id].sort().join())
+      }
+    })
+    expect(paires.size).toBeGreaterThan(1)
+    expect(m.entites.filter((e) => e.bavarde).length).toBeLessThan(20)
+  })
+
   it('les lampadaires sont espacés régulièrement tout autour de la ville', () => {
     for (const graine of [1, 7, 42, 1798]) {
       const m = ville(graine), xs = m.entites.filter((e) => e.truc.id === 'lampadaire').map((e) => e.x).sort((p, q) => p - q)

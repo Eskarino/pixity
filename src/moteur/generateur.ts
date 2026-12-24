@@ -90,7 +90,7 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   for (const t of trucs) {
     if (!t.deplacement) continue
     if (t.apparition.toutesLes) m.attendreVisiteur(t)
-    else for (let i = 0; i < nombre(m, t, foule); i++) m.faireVenir(t, String(i))
+    else m.peupler(t, nombre(m, t, foule), String)
   }
   // La ville a déjà vécu un peu quand on la découvre.
   for (let i = 0; i < 20 / PAS; i++) m.pas()
@@ -106,10 +106,7 @@ export function reglerFoule(m: Monde, trucs: DefTruc[], foule: number) {
     if (!t.deplacement || t.apparition.toutesLes || !humain(t)) continue
     const la = m.entites.filter((e) => e.truc === t && !e.partant), voulu = nombre(m, t, foule)
     for (const e of la.slice(voulu)) m.forcerEtat(e, 'partir')
-    for (let i = la.length; i < voulu; i++) {
-      const e = m.faireVenir(t, `foule${i}-${m.temps}`)
-      if (e) e.opacite = 0
-    }
+    for (const e of m.peupler(t, voulu - la.length, (i) => `foule${i}-${m.temps}`)) e.opacite = 0
   }
 }
 const humain = (t: DefTruc) => !!t.etiquettes?.includes('humain')

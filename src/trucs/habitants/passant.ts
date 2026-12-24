@@ -45,6 +45,8 @@ export default definirTruc({
       abriter: { action: 'utiliser', besoin: 'abri', duree: [15, 40], puis: { flaner: 1, rentrer: 2 } },
     },
   },
+  enDuo: 0.18,
+  rencontre: { avec: 'humain', connait: 0.08, duree: [6, 16] },
   reactions: [
     { quand: (c) => c.pluie > 0.2, probabilite: 0.6, marque: 'parapluie' },
     { quand: (c) => c.pluie > 0.2, saufSi: 'parapluie', vitesse: 2.1 },
@@ -52,7 +54,7 @@ export default definirTruc({
   ],
 
   apparence: {
-    poses: { debout: {}, marcher: { images: 4, ips: 6 }, courir: { images: 4, ips: 7 }, assis: { images: 2, ips: 1.5 }, jouer: { images: 2, ips: 5 }, dos: { images: 4, ips: 0.9 } },
+    poses: { debout: {}, marcher: { images: 4, ips: 6 }, courir: { images: 4, ips: 7 }, assis: { images: 2, ips: 1.5 }, jouer: { images: 2, ips: 5 }, dos: { images: 4, ips: 0.9 }, parler: { images: 8, ips: 2 } },
     dessiner(p, moi, { pose, image, marques }) {
       const marche = pose === 'marcher' || pose === 'courir'
       const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos'
@@ -76,7 +78,9 @@ export default definirTruc({
       if (moi.sac) p.rect(dos ? 5 : 2, 9 - y, dos ? 4 : 2, 5, '#5a4a40')
       // Bras
       const parapluie = marques.has('parapluie') && !dos
-      if (pose === 'jouer') { p.rect(3 - image, 9 - y, 1, 4, moi.peau); p.rect(10, 9 - y - image, 1, 4, moi.peau) }
+      const parle = pose === 'parler' && image < 4 // puis il écoute, le temps que l'autre réponde
+      if (parle && !parapluie) p.rect(9, image % 2 ? 7 : 9, image % 2 ? 2 : 3, 2, moi.peau)
+      else if (pose === 'jouer') { p.rect(3 - image, 9 - y, 1, 4, moi.peau); p.rect(10, 9 - y - image, 1, 4, moi.peau) }
       else if (pose === 'dos') p.rect(10, image === 1 ? 6 : 9, 1, image === 1 ? 4 : 5, moi.peau)
       else if (assis) p.rect(10, 9 - y - image, 1, 4, moi.peau)
       else if (parapluie) p.rect(9, 8 - y, 3, 2, moi.peau)
@@ -96,6 +100,14 @@ export default definirTruc({
         for (const x of [2, 7, 12, 17]) p.rect(x, -5 - y, 2, 1, moi.parapluie)
         p.rect(8, -9 - y, 4, 1, '#ffffff')
         p.ombre(14, -8 - y, 5, 4, 0.25)
+      }
+      if (parle) {
+        // Bulle, dont les points arrivent un à un
+        const by = parapluie ? -21 : -10
+        p.brille(2, by, 11, 6, '#f4f2ff')
+        p.brille(3, by - 1, 9, 8, '#f4f2ff')
+        p.brille(6, by + 7, 2, 1, '#f4f2ff')
+        for (let i = 0; i < Math.min(3, image + 1); i++) p.brille(4 + i * 3, by + 2, 1, 2, '#4a3f8a')
       }
     },
   },

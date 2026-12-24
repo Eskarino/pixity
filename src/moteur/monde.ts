@@ -1,5 +1,5 @@
 import type { Ambiance } from './ambiance'
-import { changerEtat, positionOffre, vivre } from './comportement'
+import { changerEtat, croiser, former, positionOffre, vivre } from './comportement'
 import type { Entite, OffreActive } from './entite'
 import { Alea } from './hasard'
 import { Reseau, type Lieu, type Segment } from './reseau'
@@ -21,6 +21,7 @@ export class Monde {
   contexte: Contexte
   private reste = 0
   private numero = 0
+  private tours = 0
   private visiteurs: { truc: DefTruc; alea: Alea; dans: number }[] = []
 
   constructor(readonly graine: number, readonly largeur: number, readonly ambiance: Ambiance) {
@@ -44,6 +45,7 @@ export class Monde {
       vitesse: vitesse ? alea.entre(...vitesse) : 0, allure: 1, marques: new Set(), reactions: [],
       lieu: r.lieu ?? null, route: [], dx: 0, dy: 0, profondeur: Math.round(alea.entre(...(truc.apparition.profondeur ?? [5, 26]))), altitude: r.altitude ?? 0,
       cible: null, utilise: false, tTrajet: 0,
+      meneur: null, compagnon: null, bavarde: null, bavardeApres: 0,
     }
     if (e.lieu) {
       const p = this.reseau.position(e.lieu)
@@ -97,6 +99,20 @@ export class Monde {
     return this.ajouter(truc, cle, { lieu, zone: voulu })
   }
 
+  /** Fait venir `n` exemplaires, dont certains à deux. */
+  peupler(truc: DefTruc, n: number, cle: (i: number) => string): Entite[] {
+    const venus: Entite[] = []
+    let seul: Entite | null = null
+    for (let i = 0; i < n; i++) {
+      const e = this.faireVenir(truc, cle(i))
+      if (!e) continue
+      venus.push(e)
+      if (seul && new Alea(this.graine, 'duo', truc.id, cle(i)).chance(truc.enDuo ?? 0)) { former(this, seul, e); seul = null }
+      else seul = e
+    }
+    return venus
+  }
+
   /** Fait passer le temps, par petits pas toujours égaux. */
   avancer(dt: number) {
     for (this.reste += Math.min(dt, 0.25); this.reste >= PAS; this.reste -= PAS) this.pas()
@@ -112,6 +128,7 @@ export class Monde {
         if (this.entites.filter((e) => e.truc === v.truc).length < (v.truc.apparition.max ?? 1)) this.faireVenir(v.truc, `v${this.numero}`)
       }
     for (const e of this.entites) vivre(this, e, PAS)
+    if (++this.tours % 12 === 0) croiser(this)
     if (this.entites.some((e) => e.partant && e.opacite <= 0)) {
       const partis = new Set(this.entites.filter((e) => e.partant && e.opacite <= 0))
       this.entites = this.entites.filter((e) => !partis.has(e))

@@ -44,6 +44,14 @@ export interface Entite {
   cible: OffreActive | null
   utilise: boolean
   tTrajet: number
+
+  /** Duo : le meneur décide, son compagnon le suit. */
+  meneur: Entite | null
+  compagnon: Entite | null
+  /** Discussion en cours */
+  bavarde: { avec: Entite; reste: number } | null
+  /** Moment à partir duquel il peut de nouveau s'arrêter discuter */
+  bavardeApres: number
 }
 
 export interface OffreActive {

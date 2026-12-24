@@ -68,6 +68,8 @@ export default definirTruc({
 | `deplacement` | `chemins` (avec la liste de ceux qu'il emprunte) ou `vol`. Absent : il ne bouge pas |
 | `comportement` | États et transitions |
 | `reactions` | Ce que la météo ou l'heure changent pour lui |
+| `enDuo` | Chance d'arriver accompagné : les deux ont les mêmes envies et restent ensemble |
+| `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît |
 
 ### Où apparaître
 
