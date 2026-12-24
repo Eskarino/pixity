@@ -61,6 +61,7 @@ export default definirTruc({
 | `apparence` | Dessin par code ou planche PNG |
 | `offre` | Ce qu'il propose aux autres |
 | `chemins` | Surfaces où l'on peut marcher ou grimper (bâtiments, décors) |
+| `eclaire` | La lumière qu'il jette sur les passants la nuit (voir `lampadaire.ts` ; `eclaireBoutique` pour une vitrine) |
 | `recherche` | Ses besoins, et le service qui répond à chacun |
 | `deplacement` | `chemins` (avec la liste de ceux qu'il emprunte) ou `vol`. Absent : il ne bouge pas |
 | `comportement` | États et transitions |
@@ -73,6 +74,8 @@ export default definirTruc({
 `creer(alea, place)` reçoit `place.zone` : un même truc peut ainsi être grand de près et petit au loin (voir `voiture-volante.ts`). La vitesse peut aussi en dépendre : `vitesse: (moi) => [10, 20]`.
 
 `galerie` et `liaison` sont réservés aux passerelles et à ce qui y monte (voir `galerie.ts` et `tube-ascenseur.ts`).
+
+`espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard (voir `lampadaire.ts`).
 
 `frequence` est un poids face aux autres bâtiments ; pour tout le reste, c'est le nombre moyen par écran. Pour un visiteur rare, `toutesLes: [70, 160]` le fait passer toutes les 70 à 160 secondes (voir `dirigeable.ts`).
 

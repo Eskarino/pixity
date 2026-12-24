@@ -1,4 +1,4 @@
-import { cheminsImmeuble, definirTruc, dessinerImmeuble, enseigne, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, type Offre } from '@/kit'
 
 export default definirTruc({
   id: 'bar',
@@ -24,6 +24,7 @@ export default definirTruc({
     ...moi.sieges.map((x): Offre => ({ service: 'verre', x, y: moi.h, pour: ['humain'], pose: 'assis' })),
   ],
   chemins: cheminsImmeuble,
+  eclaire: eclaireBoutique,
 
   apparence: {
     dessiner(p, moi) {

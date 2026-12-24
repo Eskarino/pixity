@@ -58,6 +58,8 @@ export interface Apparition {
   altitude?: Intervalle
   /** Trottoir : distance à la façade, en pixels (0 à 40). */
   profondeur?: Intervalle
+  /** Trottoir : un exemplaire tous les tant de pixels, à intervalles réguliers. Remplace `frequence`. */
+  espacement?: number
   /** Visiteur de passage : surgit de temps en temps (secondes entre deux) au lieu d'être là au départ. */
   toutesLes?: Intervalle
 }
@@ -101,6 +103,16 @@ export interface Offre {
   pose?: string
   /** Celui qui l'utilise disparaît à l'intérieur (porte). */
   cache?: boolean
+}
+
+/** Lumière jetée sur les passants la nuit. (x, y) : centre de la zone éclairée, au sol. */
+export interface Lampe {
+  x: number
+  y: number
+  rayon: number
+  couleur: string
+  /** De 0 à 1 */
+  force: number
 }
 
 export interface Recherche {
@@ -179,6 +191,8 @@ export interface DefTruc<D = any> {
   apparence: ApparenceDessinee<D> | ApparencePng
   offre?: Offre[] | ((moi: D) => Offre[])
   chemins?: (moi: D) => Chemin[]
+  /** Ceux qui bougent retrouvent leurs couleurs dans cette lumière. Pour un truc qui ne bouge pas. */
+  eclaire?: (moi: D) => Lampe[]
   recherche?: Record<string, string | Recherche>
   deplacement?: Deplacement
   comportement?: Comportement

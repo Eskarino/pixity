@@ -108,6 +108,14 @@ function poserDecors(m: Monde, t: DefTruc) {
   const { altitude, profondeur } = t.apparition
   const zones = t.apparition.ou.filter((z) => !['rue', 'galerie', 'liaison'].includes(z))
   if (!zones.length) return
+  if (t.apparition.espacement) {
+    const n = Math.max(1, Math.round(m.largeur / t.apparition.espacement)), [min, max] = profondeur ?? [2, 6]
+    for (let i = 0; i < n; i++) {
+      const p = Math.round(alea.entre(min, max))
+      m.ajouter(t, String(i), { x: Math.round(((i + 0.5 + alea.entre(-0.08, 0.08)) * m.largeur) / n), y: SOL + p, z: 10 + p, zone: 'trottoir' })
+    }
+    return
+  }
   for (let i = 0, n = nombre(m, t); i < n; i++) {
     const zone = alea.choisir(zones), place = emplacement(m, zone, alea, altitude, profondeur)
     if (!place) continue

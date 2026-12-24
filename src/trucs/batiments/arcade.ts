@@ -1,4 +1,4 @@
-import { cheminsImmeuble, definirTruc, dessinerImmeuble, enseigne, NEONS, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, NEONS, offresImmeuble, planImmeuble, type Offre } from '@/kit'
 
 const BORNES = ['#8a5cf0', '#e0529f', '#4a8af0', '#38b89a']
 
@@ -23,6 +23,7 @@ export default definirTruc({
     { service: 'abri', x: moi.boutique.x + moi.boutique.l - 5, y: moi.h, places: 2 },
   ],
   chemins: cheminsImmeuble,
+  eclaire: eclaireBoutique,
 
   apparence: {
     dessiner(p, moi) {

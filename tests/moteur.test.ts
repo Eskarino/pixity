@@ -79,6 +79,14 @@ describe('vie de la ville', () => {
 })
 
 describe('heure, sauts et profondeur', () => {
+  it('les lampadaires sont espacés régulièrement tout autour de la ville', () => {
+    for (const graine of [1, 7, 42, 1798]) {
+      const m = ville(graine), xs = m.entites.filter((e) => e.truc.id === 'lampadaire').map((e) => e.x).sort((p, q) => p - q)
+      expect(xs.length).toBeGreaterThan(8)
+      xs.forEach((x, i) => { const d = (xs[(i + 1) % xs.length]! - x + m.largeur) % m.largeur; expect(d).toBeGreaterThan(90); expect(d).toBeLessThan(165) })
+    }
+  })
+
   it('en cycle, chaque temps revient selon sa chance', () => {
     const a = new Ambiance(MOMENTS, METEOS), vu: Record<string, number> = {}, n = 60 * 60 * 200
     for (let i = 0; i < 600; i++) a.avancer(1)

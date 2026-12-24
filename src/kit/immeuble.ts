@@ -1,5 +1,5 @@
 import type { Alea } from '@/moteur/hasard'
-import { GALERIE, type Chemin, type Offre, type Place } from '@/moteur/types'
+import { GALERIE, type Chemin, type Lampe, type Offre, type Place } from '@/moteur/types'
 import type { Pinceau } from '@/rendu/pinceau'
 import { HABITS, MURS, NEONS, type Mur } from './couleurs'
 import { enseigneVerticale, hauteurVerticale, type Enseigne } from './enseignes'
@@ -121,6 +121,9 @@ export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
   if (b.escalier) c.push({ type: 'escalier', points: volees(b) })
   return c
 }
+
+/** La vitrine éclaire ceux qui passent devant. */
+export const eclaireBoutique = ({ boutique: { x, l }, h }: PlanImmeuble): Lampe[] => [{ x: x + l / 2, y: h, rayon: l * 0.7, couleur: '#ffe6cc', force: 0.75 }]
 
 export function offresImmeuble(b: PlanImmeuble): Offre[] {
   const n = b.etages.length, yT = plancher(b, n)

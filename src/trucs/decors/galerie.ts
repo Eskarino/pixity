@@ -21,6 +21,8 @@ export default definirTruc({
 
   chemins: (moi) => [{ type: 'trottoir', profondeur: PASSAGE - 2, points: [[2, 0], [moi.l - 2, 0]] }],
 
+  eclaire: (moi) => Array.from({ length: Math.floor(moi.l / 72) }, (_, i) => ({ x: 36 + i * 72, y: moi.h, rayon: 50, couleur: '#ffd98a', force: 0.3 })),
+
   apparence: {
     dessiner(p, moi) {
       const { l, h } = moi, dessous = PASSAGE + 6

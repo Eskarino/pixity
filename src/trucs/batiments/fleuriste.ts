@@ -1,4 +1,4 @@
-import { auvent, cheminsImmeuble, definirTruc, dessinerImmeuble, enseigne, offresImmeuble, planImmeuble, type Offre, type Pinceau } from '@/kit'
+import { auvent, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, type Offre, type Pinceau } from '@/kit'
 
 const FLEURS = ['#ff6a8a', '#ffd04a', '#ffffff', '#c88aff', '#ff9a4a', '#ff5ce1', '#8ab8ff']
 
@@ -24,6 +24,7 @@ export default definirTruc({
     { service: 'abri', x: moi.boutique.x + 4, y: moi.h, pour: ['petit'] },
   ],
   chemins: cheminsImmeuble,
+  eclaire: eclaireBoutique,
 
   apparence: {
     dessiner(p, moi) {

@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, RenderTexture, Sprite, Texture, TilingSprite } from 'pixi.js'
-import { BANDES_CIEL, melangerRvb, versNombre, type Rvb } from '@/moteur/ambiance'
+import { BANDES_CIEL, melangerRvb, rvb, versNombre, type Rvb } from '@/moteur/ambiance'
 import type { Entite } from '@/moteur/entite'
 import { Alea } from '@/moteur/hasard'
 import { PARALLAXE, type Monde } from '@/moteur/monde'
@@ -52,6 +52,8 @@ export class Scene {
   private agrandi = this.sortie.addChild(new Sprite(this.image))
   private monde!: Monde
   private visuels = new Map<Entite, Visuel>()
+  /** Tout ce qui éclaire les passants, en coordonnées du monde */
+  private lampes: { x: number; y: number; rayon: number; force: number; couleur: Rvb }[] = []
   private vapeurs: { e: Entite; x: number; y: number; bulles: Sprite[] }[] = []
   private racine = new Container()
   private rue = new Container({ sortableChildren: true })
@@ -209,6 +211,8 @@ export class Scene {
     for (const e of [...this.visuels.keys()]) this.retirer(e)
     this.monde = monde
     this.dernierEclair = monde.ambiance.numeroEclair
+    this.lampes = monde.entites.filter((e) => e.fixe && e.truc.eclaire).flatMap((e) =>
+      e.truc.eclaire!(e.moi).map((l) => ({ x: e.x + l.x, y: e.y - e.taille.h + l.y, rayon: l.rayon, force: l.force, couleur: rvb(l.couleur) })))
     this.dimensionner()
     this.monter(this.cameraY)
     const poser = (f: object, t: object) => {
@@ -259,6 +263,22 @@ export class Scene {
     this.visuels.delete(e)
     this.vapeurs = this.vapeurs.filter((v) => { if (v.e === e) v.bulles.forEach((b) => b.destroy()); return v.e !== e })
     this.reflets = this.reflets.filter((v) => { if (v.e === e) v.s.destroy(); return v.e !== e })
+  }
+
+  /** Teinte d'un passant : celle de la rue, réchauffée par les lampes proches. */
+  private eclairer(e: Entite, teinte: Rvb, lumieres: number): number {
+    let somme = 0
+    const c: Rvb = [0, 0, 0]
+    for (const l of this.lampes) {
+      if (Math.abs(e.y - l.y) > 40) continue
+      const d = this.monde.reseau.ecart(l.x, e.x) / l.rayon
+      if (Math.abs(d) >= 1) continue
+      const f = l.force * (1 - d * d)
+      somme += f
+      l.couleur.forEach((v, i) => { c[i]! += v * f })
+    }
+    if (!somme) return versNombre(teinte)
+    return versNombre(melangerRvb(teinte, c.map((v, i) => Math.max(teinte[i]!, v / somme)) as Rvb, Math.min(0.85, somme * 0.8) * lumieres))
   }
 
   /** Position à l'écran d'un x du monde, en tenant compte de la boucle. */
@@ -351,7 +371,8 @@ export class Scene {
     const airs = Object.fromEntries((['rue', 'ciel-moyen', 'ciel-lointain'] as const).map((p, i) => [p, { ...ecl, teinte: versNombre(melangerRvb(teinte, voile(lu.moyen), i * 0.15)) }])) as Record<PlanVille, Eclairage>
     for (const e of m.entites) {
       const v = this.visuels.get(e) ?? this.ajouter(e)
-      v.maj(this.versEcran(e.x, e.plan), this, this.versEcranY(0, e.plan), airs[e.plan])
+      const lum = e.fixe || e.plan !== 'rue' || ecl.lumieres < 0.02 ? airs[e.plan] : { ...ecl, teinte: this.eclairer(e, teinte, ecl.lumieres) }
+      v.maj(this.versEcran(e.x, e.plan), this, this.versEcranY(0, e.plan), lum)
     }
     for (const v of this.vapeurs) {
       const ox = Math.round(this.versEcran(v.e.x) + v.x), oy = v.e.y - v.e.taille.h + v.y

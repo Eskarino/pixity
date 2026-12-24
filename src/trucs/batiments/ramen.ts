@@ -1,4 +1,4 @@
-import { auvent, cheminsImmeuble, definirTruc, dessinerImmeuble, enseigne, NEONS, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { auvent, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, NEONS, offresImmeuble, planImmeuble, type Offre } from '@/kit'
 
 export default definirTruc({
   id: 'ramen',
@@ -23,6 +23,7 @@ export default definirTruc({
     { service: 'abri', x: moi.boutique.x + 5, y: moi.h, places: 2 },
   ],
   chemins: cheminsImmeuble,
+  eclaire: eclaireBoutique,
 
   apparence: {
     dessiner(p, moi) {
