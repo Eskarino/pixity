@@ -128,6 +128,43 @@ describe('heure, sauts et profondeur', () => {
     }
   })
 
+  it('les câbles pendent entre deux accroches, sans être trop longs ni toucher les vitrines', () => {
+    for (const graine of [1, 42, 1798]) for (const galeries of ['aucune', 'beaucoup'] as const) {
+      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), galeries)
+      const batiments = m.entites.filter((e) => e.truc.categorie === 'batiment')
+      const cables = m.entites.filter((e) => e.truc.apparition.tendu)
+      expect(cables.length).toBeGreaterThan(3)
+      for (const c of cables) {
+        const { l, y1, y2, fleche, longueur } = c.moi, haut = c.y - c.taille.h
+        const proprios = [[c.x, haut + y1], [c.x + l, haut + y2]].map(([x, y]) => batiments.find((b) =>
+          b.truc.accroches!(b.moi).some((a) => Math.abs(m.reseau.ecart(b.x + a.x, x!)) < 0.01 && Math.abs(b.y - b.taille.h + a.y - y!) < 0.01)))
+        expect(proprios[0]).toBeDefined()
+        expect(proprios[1]).toBeDefined()
+        expect(proprios[0]).not.toBe(proprios[1])
+        expect(fleche).toBeGreaterThan(0)
+        expect(longueur).toBeLessThan(Math.hypot(l, y2 - y1) * 1.1)
+        for (const b of batiments) if (m.reseau.ecart(c.x, b.x) < l && m.reseau.ecart(c.x, b.x) + b.taille.l > 0) expect(c.y).toBeLessThan(b.y - 55)
+      }
+    }
+  })
+  it('personne ne marche sur place, même sur un balcon sans accès', () => {
+    for (const graine of [1, 42]) {
+      const m = ville(graine), arret = new Map<number, number>(), avant = new Map<number, [number, number]>(), chats = new Map<number, Set<string>>()
+      passer(m, 240, () => {
+        for (const e of m.entites) {
+          if (!e.lieu) continue
+          const p = avant.get(e.id), bouge = !p || Math.hypot(m.reseau.ecart(p[0], e.x), p[1] - e.y) > 0.01
+          avant.set(e.id, [e.x, e.y])
+          const n = !bouge && (e.pose === 'marcher' || e.pose === 'courir') ? (arret.get(e.id) ?? 0) + 1 : 0
+          arret.set(e.id, n)
+          if (n > 20) throw new Error(`${e.truc.id} marche sur place (${e.etat})`)
+          if (e.truc.id === 'chat') chats.set(e.id, (chats.get(e.id) ?? new Set()).add(e.etat))
+        }
+      })
+      // Aucun chat ne reste figé dans le même état.
+      for (const etats of chats.values()) expect(etats.size).toBeGreaterThan(1)
+    }
+  })
   it('en cycle, chaque temps revient selon sa chance', () => {
     const a = new Ambiance(MOMENTS, METEOS), vu: Record<string, number> = {}, n = 60 * 60 * 200
     for (let i = 0; i < 600; i++) a.avancer(1)

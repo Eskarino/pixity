@@ -25,8 +25,8 @@ let defile = !params.has('fixe') && !matchMedia('(prefers-reduced-motion: reduce
 const GALERIES: { id: Galeries; nom: string }[] = [{ id: 'aucune', nom: 'Aucune' }, { id: 'quelques', nom: 'Par endroits' }, { id: 'beaucoup', nom: 'Beaucoup' }]
 let galeries = GALERIES.find((g) => g.id === params.get('galeries'))?.id ?? 'quelques'
 /** `id` multiplie la `frequence` des habitants. */
-const FOULES = [{ id: '0.5', nom: 'Désert' }, { id: '1', nom: 'Calme' }, { id: '2', nom: 'Tranquille' }, { id: '3', nom: 'Normal' }, { id: '5', nom: 'Foule' }]
-const FOULE_NORMALE = '3'
+const FOULES = [{ id: '0.5', nom: 'Désert' }, { id: '1', nom: 'Calme' }, { id: '2', nom: 'Normal' }, { id: '3', nom: 'Animé' }, { id: '5', nom: 'Foule' }]
+const FOULE_NORMALE = '2'
 let foule = FOULES.find((f) => f.id === params.get('passants'))?.id ?? FOULE_NORMALE
 /** Vrai pendant que la caméra revient en douceur au cadrage normal */
 let recadre = false

@@ -13,7 +13,7 @@ npm run build    # version à publier, dans dist/
 
 L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup&passants=5`. Sans rien préciser, la ville s'ouvre au crépuscule, avec le jour et la météo en cycle ; un lien qui fixe `moment` ou `meteo` le garde, sauf si on ajoute `cycle` ou `cycle-meteo`.
 
-`passants` vaut 0.5, 1, 2, 3 (normal) ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
+`passants` vaut 0.5, 1, 2 (normal), 3 ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
 
 ## Naviguer
 
@@ -64,6 +64,7 @@ export default definirTruc({
 | `offre` | Ce qu'il propose aux autres |
 | `chemins` | Surfaces où l'on peut marcher ou grimper (bâtiments, décors) |
 | `eclaire` | La lumière qu'il jette sur les passants la nuit (voir `lampadaire.ts` ; `eclaireBoutique` pour une vitrine) |
+| `accroches` | Bâtiment : points de la façade où tendre un câble ou une banderole (`accrochesImmeuble` les place entre les fenêtres) |
 | `recherche` | Ses besoins, et le service qui répond à chacun |
 | `deplacement` | `chemins` (avec la liste de ceux qu'il emprunte) ou `vol`. Absent : il ne bouge pas |
 | `comportement` | États et transitions |
@@ -80,6 +81,8 @@ export default definirTruc({
 `galerie` et `liaison` sont réservés aux passerelles et à ce qui y monte (voir `galerie.ts` et `tube-ascenseur.ts`).
 
 `espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard (voir `lampadaire.ts`).
+
+`tendu: [55, 190]`, avec `aerien`, tend le truc entre les `accroches` de deux bâtiments distants de 55 à 190 pixels. `creer` reçoit la distance (`place.largeur`), le `denivele` et le `degagement` sous le câble ; `tendreCable`, `yCable` et `crochet` s'occupent du reste (voir `cables-lanternes.ts`).
 
 `frequence` est un poids face aux autres bâtiments ; pour tout le reste, c'est le nombre moyen par écran. Pour un visiteur rare, `toutesLes: [70, 160]` le fait passer toutes les 70 à 160 secondes (voir `dirigeable.ts`).
 

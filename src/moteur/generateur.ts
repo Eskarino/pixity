@@ -130,11 +130,40 @@ function poserDecors(m: Monde, t: DefTruc) {
     }
     return
   }
+  if (t.apparition.tendu) return tendre(m, t, alea)
   for (let i = 0, n = nombre(m, t); i < n; i++) {
     const zone = alea.choisir(zones), place = emplacement(m, zone, alea, altitude, profondeur)
     if (!place) continue
     const e = m.ajouter(t, String(i), place)
     if (zone === 'aerien') e.y += e.taille.h // altitude = haut du truc
+  }
+}
+
+/** Hauteur réservée aux vitrines et à leurs enseignes, au pied de chaque bâtiment. */
+const VITRINE = 62
+
+/** Tend des trucs entre les accroches de deux bâtiments différents. */
+function tendre(m: Monde, t: DefTruc, alea: Alea) {
+  const [min, max] = t.apparition.tendu!
+  const batiments = m.entites.filter((e) => e.truc.categorie === 'batiment')
+  const points = batiments.flatMap((e) => (e.truc.accroches?.(e.moi) ?? []).map((a) => ({ e, x: e.x + a.x, y: e.y - e.taille.h + a.y })))
+  const paires = points.flatMap((a) => points.flatMap((b) => {
+    const l = Math.round(m.reseau.ecart(a.x, b.x)), denivele = b.y - a.y
+    if (a.e === b.e || l < min || l > max || Math.abs(denivele) > l * 0.35) return []
+    const dessous = batiments.filter((e) => { const d = m.reseau.ecart(a.x, e.x); return d < l && d + e.taille.l > 0 })
+    const degagement = Math.min(...dessous.map((e) => e.y)) - VITRINE - Math.max(a.y, b.y)
+    return degagement < 28 ? [] : [{ a, b, l, denivele, degagement }]
+  }))
+  const poses: typeof paires = []
+  for (let i = 0, n = nombre(m, t); i < n; i++) {
+    // Chaque accroche ne sert qu'une fois, et deux câbles ne se confondent pas.
+    const libres = paires.filter((p) => poses.every((q) => p.a !== q.a && p.a !== q.b && p.b !== q.a && p.b !== q.b &&
+      (Math.abs(m.reseau.ecart(p.a.x + p.l / 2, q.a.x + q.l / 2)) > 50 || Math.abs(p.a.y + p.b.y - q.a.y - q.b.y) > 50)))
+    if (!libres.length) return
+    const p = alea.choisir(libres)
+    poses.push(p)
+    const e = m.ajouter(t, String(i), { x: m.reseau.boucler(p.a.x), z: 100, zone: 'aerien', largeur: p.l, denivele: p.denivele, degagement: p.degagement })
+    e.y = Math.min(p.a.y, p.b.y) + e.taille.h
   }
 }
 

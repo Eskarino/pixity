@@ -203,15 +203,21 @@ export const ACTIONS: Record<string, Action> = {
         const trajets = m.reseau.explorer(e.lieu!, emprunte(e))
         const sur = etat.sur ?? ['trottoir']
         const memeSens = e.alea.chance(0.8)
-        let secours: Lieu2 = null
+        let secours: Lieu2 = null, ailleurs = false
         for (let i = 0; i < 16 && !e.route.length; i++) {
           const l = m.reseau.auHasard(sur, e.alea.suivant())
           if (!l || trajets.coutVers(l) === Infinity) continue
-          secours = l
           const cout = trajets.coutVers(l)
+          if (cout >= 30) { secours = l; ailleurs = true }
           if (cout < 30 || cout > 450) continue
           if (memeSens && Math.sign(m.reseau.ecart(e.x, m.reseau.position(l).x)) !== e.dir) continue
           e.route = trajets.routeVers(l)
+        }
+        // Coincé sur une petite surface (balcon sans accès) : une seule traversée, puis on passe à autre chose.
+        if (!e.route.length && !ailleurs) {
+          const a = m.reseau.aretes[e.lieu!.arete]!
+          if (e.tEtat > 0) return 'fini'
+          if (sur.includes(a.type)) secours = { arete: e.lieu!.arete, d: a.long * (e.lieu!.d > a.long / 2 ? e.alea.entre(0, 0.3) : e.alea.entre(0.7, 1)) }
         }
         if (!e.route.length && secours) e.route = trajets.routeVers(secours)
         if (!e.route.length) return 'echec'
@@ -265,6 +271,8 @@ export const ACTIONS: Record<string, Action> = {
             arrive = decaler(e, m.reseau.ecart(p.x, but.x), but.y - p.y, Math.max(16, e.vitesse * e.allure) * dt)
           }
           poser(m, e)
+          // La cible est partie là où l'on ne peut pas la suivre.
+          if (!e.route.length && Math.hypot(m.reseau.ecart(e.x, but.x), e.y - but.y) > PORTEE + 8) return 'echec'
         } else arrive = volerVers(m, e, but.x, but.y, dt)
         if (arrive) { e.utilise = true; e.cache = !!o.def.cache; if (e.lieu) poser(m, e) }
         return
@@ -289,9 +297,13 @@ export function changerEtat(m: Monde, e: Entite, nom: string) {
   if (ACTIONS[etat.action]!.entrer?.(m, e, etat) === 'echec') echouer(m, e, etat)
 }
 
+const suivant = (e: Entite, etat: Etat): string =>
+  typeof etat.puis === 'object' ? e.alea.selonPoids(etat.puis) : (etat.puis ?? e.truc.comportement!.depart)
+
 function echouer(m: Monde, e: Entite, etat: Etat) {
   const c = e.truc.comportement!
-  const suite = etat.sinon ?? c.depart
+  // L'état de départ lui-même échoue : on passe au suivant plutôt que de l'essayer sans fin.
+  const suite = etat.sinon ?? (e.etat === c.depart ? suivant(e, etat) : c.depart)
   // Même état, ou enchaînement d'échecs : on patiente avant de réessayer.
   if (suite === e.etat || ACTIONS[c.etats[suite]?.action ?? '']?.entrer) {
     ACTIONS[etat.action]!.sortir?.(m, e)
@@ -300,7 +312,18 @@ function echouer(m: Monde, e: Entite, etat: Etat) {
   } else changerEtat(m, e, suite)
 }
 
+/** Délai au-delà duquel celui qui n'avance plus cesse de remuer les jambes. */
+const SUR_PLACE = 0.25
+
 export function vivre(m: Monde, e: Entite, dt: number) {
+  const { x, y } = e
+  agir(m, e, dt)
+  if (!e.lieu) return
+  e.tImmobile = Math.hypot(m.reseau.ecart(x, e.x), e.y - y) < 0.01 ? e.tImmobile + dt : 0
+  if (e.tImmobile > SUR_PLACE && (e.pose === 'marcher' || e.pose === 'courir')) prendrePose(e, 'debout')
+}
+
+function agir(m: Monde, e: Entite, dt: number) {
   e.tPose += dt * e.allure
   const vise = e.cache || e.partant ? 0 : 1
   e.opacite += Math.sign(vise - e.opacite) * Math.min(Math.abs(vise - e.opacite), dt * (e.truc.apparition.toutesLes ? 0.4 : 2.5))
@@ -318,7 +341,7 @@ export function vivre(m: Monde, e: Entite, dt: number) {
   const etat = c.etats[e.etat]!
   const issue = ACTIONS[etat.action]!.avancer(m, e, etat, dt)
   if (issue === 'echec') echouer(m, e, etat)
-  else if (issue === 'fini') changerEtat(m, e, typeof etat.puis === 'object' ? e.alea.selonPoids(etat.puis) : (etat.puis ?? c.depart))
+  else if (issue === 'fini') changerEtat(m, e, suivant(e, etat))
 }
 
 /** Applique les réactions au contexte (météo, moment), avec un petit délai propre à chacun. */

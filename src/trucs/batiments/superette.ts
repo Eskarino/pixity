@@ -1,4 +1,4 @@
-import { cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, offresImmeuble, planImmeuble, type Offre } from '@/kit'
 
 const PRODUITS = ['#ff6a5a', '#ffd04a', '#5ac8a0', '#5a9cf0', '#f08ac0', '#ffffff', '#ff9a3a']
 
@@ -30,6 +30,7 @@ export default definirTruc({
     { service: 'gamelle', x: moi.boutique.x + 4, y: moi.h + 2, pour: ['petit'] },
   ],
   chemins: cheminsImmeuble,
+  accroches: accrochesImmeuble,
   eclaire: eclaireBoutique,
 
   apparence: {

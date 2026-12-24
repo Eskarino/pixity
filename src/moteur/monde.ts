@@ -32,7 +32,7 @@ export class Monde {
   /** `cle` identifie le tirage : elle garantit que deux trucs différents ne s'influencent pas. */
   ajouter(truc: DefTruc, cle: string, r: Reglage): Entite {
     const alea = new Alea(this.graine, truc.id, cle)
-    const moi = truc.creer?.(alea, { largeur: r.largeur ?? 100, hauteur: r.hauteur ?? GALERIE, socle: r.socle ?? false, etagesMax: r.etagesMax ?? 4, piliers: r.piliers ?? [], zone: r.zone ?? truc.apparition.ou[0]! }) ?? {}
+    const moi = truc.creer?.(alea, { largeur: r.largeur ?? 100, hauteur: r.hauteur ?? GALERIE, socle: r.socle ?? false, etagesMax: r.etagesMax ?? 4, piliers: r.piliers ?? [], denivele: r.denivele ?? 0, degagement: r.degagement ?? 60, zone: r.zone ?? truc.apparition.ou[0]! }) ?? {}
     const taille = typeof truc.taille === 'function' ? truc.taille(moi) : truc.taille
     const fixe = !truc.deplacement
     const v = truc.deplacement?.vitesse, vitesse = typeof v === 'function' ? v(moi) : v
@@ -41,7 +41,7 @@ export class Monde {
       x: r.x ?? 0, y: r.y ?? SOL, z: r.z ?? 0, plan: r.plan ?? 'rue',
       dir: !fixe && alea.chance(0.5) ? -1 : 1, opacite: truc.apparition.toutesLes ? 0 : 1, cache: false, partant: false,
       etat: truc.comportement?.depart ?? '', tEtat: 0, duree: 0, attente: 0,
-      pose: Object.keys(truc.apparence.poses ?? {})[0] ?? 'debout', tPose: alea.entre(0, 5),
+      pose: Object.keys(truc.apparence.poses ?? {})[0] ?? 'debout', tPose: alea.entre(0, 5), tImmobile: 0,
       vitesse: vitesse ? alea.entre(...vitesse) : 0, allure: 1, marques: new Set(), reactions: [],
       lieu: r.lieu ?? null, route: [], dx: 0, dy: 0, profondeur: Math.round(alea.entre(...(truc.apparition.profondeur ?? [5, 26]))), altitude: r.altitude ?? 0,
       cible: null, utilise: false, tTrajet: 0,

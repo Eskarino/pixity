@@ -26,6 +26,8 @@ export interface Entite {
   attente: number
   pose: string
   tPose: number
+  /** Secondes passées sans bouger d’un pixel */
+  tImmobile: number
 
   vitesse: number
   allure: number

@@ -122,6 +122,14 @@ export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
   return c
 }
 
+/** Entre les fenêtres, sous chaque bandeau à partir du premier étage : de quoi tendre des câbles. */
+export function accrochesImmeuble(b: PlanImmeuble): { x: number; y: number }[] {
+  if (b.toit === 'dalle') return []
+  const n = b.etages[0]!.baies.length, e = b.enseigne
+  return b.etages.flatMap((_, i) => [...new Set([0, n >> 1, n])].map((k) => ({ x: b.baiesX + k * BAIE - 1, y: plancher(b, i + 1) + 6 })))
+    .filter(({ x, y }) => !e || x < e.x - 3 || x > e.x + 17 || y < e.y - 4 || y > e.y + hauteurVerticale(e.texte) + 4)
+}
+
 /** La vitrine éclaire ceux qui passent devant. */
 export const eclaireBoutique = ({ boutique: { x, l }, h }: PlanImmeuble): Lampe[] => [{ x: x + l / 2, y: h, rayon: l * 0.7, couleur: '#ffe6cc', force: 0.75 }]
 

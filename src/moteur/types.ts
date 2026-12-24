@@ -56,6 +56,8 @@ export interface Apparition {
   superposable?: boolean
   /** Ciel et aérien : distance au haut de l'écran, en pixels. */
   altitude?: Intervalle
+  /** Aérien : tendu entre les `accroches` de deux bâtiments, distants de tant de pixels. Remplace `altitude`. */
+  tendu?: Intervalle
   /** Trottoir : distance à la façade, en pixels (0 à 40). */
   profondeur?: Intervalle
   /** Trottoir : un exemplaire tous les tant de pixels, à intervalles réguliers. Remplace `frequence`. */
@@ -177,6 +179,10 @@ export interface Place {
   etagesMax: number
   /** Galerie : positions des piliers. */
   piliers: number[]
+  /** Tendu : de combien l'accroche de droite est plus basse que celle de gauche (négatif si plus haute). */
+  denivele: number
+  /** Tendu : place libre sous l'accroche la plus basse, avant de gêner les vitrines. */
+  degagement: number
 }
 
 export interface DefTruc<D = any> {
@@ -191,6 +197,8 @@ export interface DefTruc<D = any> {
   apparence: ApparenceDessinee<D> | ApparencePng
   offre?: Offre[] | ((moi: D) => Offre[])
   chemins?: (moi: D) => Chemin[]
+  /** Points solides de la façade où l'on peut tendre quelque chose (câble, banderole). */
+  accroches?: (moi: D) => { x: number; y: number }[]
   /** Ceux qui bougent retrouvent leurs couleurs dans cette lumière. Pour un truc qui ne bouge pas. */
   eclaire?: (moi: D) => Lampe[]
   recherche?: Record<string, string | Recherche>

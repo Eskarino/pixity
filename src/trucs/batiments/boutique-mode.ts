@@ -1,4 +1,4 @@
-import { cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, HABITS, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, HABITS, offresImmeuble, planImmeuble, type Offre } from '@/kit'
 
 const TENUES = ['robe', 'manteau', 'veste'] as const
 
@@ -24,6 +24,7 @@ export default definirTruc({
     { service: 'abri', x: moi.porte - 3, y: moi.h },
   ],
   chemins: cheminsImmeuble,
+  accroches: accrochesImmeuble,
   eclaire: eclaireBoutique,
 
   apparence: {

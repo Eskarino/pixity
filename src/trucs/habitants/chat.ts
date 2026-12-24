@@ -57,7 +57,8 @@ export default definirTruc({
         p.rect(6, 7 - image, 4, 1, clair)
         p.rect(2, 9, 3, 2, clair)
         tete(9, 7, false)
-      } else if (pose === 'assis') {
+      } else if (pose === 'assis' || pose === 'debout') {
+        // Un chat arrêté s'assoit : debout, on croirait qu'il marche sur place.
         p.rect(5, 5, 5, 6, robe)
         p.rect(4, 8, 7, 3, robe)
         p.rect(8, 6, 2, 4, clair)
