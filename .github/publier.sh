@@ -11,6 +11,8 @@ else
 fi
 find "$cible" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -r dist/. "$cible"/
+# Dit quelle version est en ligne, et garantit que chaque envoi réveille l’hébergeur.
+echo "$version" > "$cible/version.txt"
 cd "$cible"
 git add -A
 if git diff --cached --quiet; then echo "Rien de nouveau à publier."; exit 0; fi

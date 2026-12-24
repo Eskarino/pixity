@@ -19,7 +19,7 @@ Le `README.md` explique comment ajouter un truc, une météo ou un moment : le l
 
 ## Mise en ligne
 
-Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : tests, build, puis `dist/` est rangé dans la branche `ovh`, que l'hébergeur récupère. Compter environ une minute, puis vérifier que le site sert le nouveau fichier `assets/ville-*.js`. Ne jamais modifier la branche `ovh` à la main. `public/.htaccess` redirige http vers https.
+Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : tests, build, puis `dist/` est rangé dans la branche `ovh`, que l'hébergeur récupère. Compter environ une minute, puis vérifier que https://pixity.tibop.fr/version.txt donne le commit envoyé. Ne jamais modifier la branche `ovh` à la main. `public/.htaccess` redirige http vers https.
 
 ## Principes à respecter
 
