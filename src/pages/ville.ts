@@ -4,9 +4,9 @@ import { genererVille, type Galeries } from '@/moteur/generateur'
 import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS } from '@/moteur/registre'
 import { Debug } from '@/rendu/debug'
-import { Scene, VUE } from '@/rendu/scene'
+import { Scene } from '@/rendu/scene'
 import { chargerPlanches } from '@/rendu/visuel'
-import { bascule, boucle, choix, el, glisser, montrerErreurs, rang, reglagesAmbiance } from './commandes'
+import { bascule, boucle, choix, el, glisser, montrerErreurs, panneauRepliable, PETIT_ECRAN, rang, reglagesAmbiance } from './commandes'
 
 const params = new URLSearchParams(location.search)
 const parent = document.querySelector<HTMLElement>('#scene')!
@@ -41,7 +41,7 @@ function generer() {
 }
 generer()
 scene.camera = Number(params.get('x')) || 0
-scene.zoomer(Number(params.get('vue')) || VUE)
+scene.zoomer(Number(params.get('vue')) || scene.vueNormale)
 scene.monter(Number(params.get('y')) || 0)
 
 /** L'adresse décrit la ville : on peut la garder ou la partager. */
@@ -60,14 +60,14 @@ saisie.onchange = () => changer(Math.abs(Math.floor(Number(saisie.value))) || 1)
 const reglages = reglagesAmbiance(() => monde.ambiance, noterAdresse)
 
 if (params.has('debug')) debug.options = { etats: true, chemins: params.get('debug') === 'tout', offres: params.get('debug') === 'tout' }
-const horloge = el('span', { title: 'Heure de la ville' })
+const horloge = el('span', { className: 'horloge', title: 'Heure de la ville' }), temps = el('span', { className: 'temps' })
 const choixGaleries = choix(GALERIES, () => galeries, (id) => { galeries = id as Galeries; generer(); noterAdresse() })
-const panneau = el('div', { className: 'panneau', hidden: params.has('sansmenu') },
+const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
   rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(Math.floor(Math.random() * 1e5) + 1) }),
     bascule('Défilement', defile, (a) => { defile = a })),
   rang('Galeries', ...choixGaleries.boutons),
-  rang('Vue', el('button', { type: 'button', textContent: 'Normale', onclick: () => { recadre = true } }), el('span', { textContent: 'molette pour zoomer' })),
-  rang('Moment', ...reglages.moment.boutons, bascule('Cycle auto', cycle, (a) => { cycle = monde.ambiance.cycle = a; noterAdresse() }), horloge),
+  rang('Vue', el('button', { type: 'button', textContent: 'Normale', onclick: () => { recadre = true } }), el('span', { textContent: matchMedia('(pointer: coarse)').matches ? 'deux doigts pour zoomer' : 'molette pour zoomer' })),
+  rang('Moment', ...reglages.moment.boutons, bascule('Cycle auto', cycle, (a) => { cycle = monde.ambiance.cycle = a; noterAdresse() })),
   rang('Météo', ...reglages.meteo.boutons),
   rang('Debug',
     bascule('États', debug.options.etats, (a) => { debug.options.etats = a; noterAdresse() }),
@@ -75,22 +75,28 @@ const panneau = el('div', { className: 'panneau', hidden: params.has('sansmenu')
     bascule('Offres', debug.options.offres, (a) => { debug.options.offres = a }),
     el('a', { href: 'catalogue.html', textContent: 'Catalogue' })),
 )
-document.body.append(panneau, el('button', { type: 'button', className: 'ouvrir', textContent: 'Menu', onclick: () => { panneau.hidden = !panneau.hidden } }))
+if (!params.has('sansmenu')) document.body.append(panneau)
 
-const glisse = glisser(scene.app.canvas, scene, () => { recadre = false })
+const glisse = glisser(scene.app.canvas, scene, () => {
+  recadre = false
+  // Sur téléphone le menu couvre la ville : la toucher le referme.
+  if (matchMedia(PETIT_ECRAN).matches) ouvrir(false)
+})
 let momentVu = monde!.ambiance.moment
 boucle((dt) => {
   if (defile && !glisse()) scene.camera += dt * 9
   if (recadre) {
-    const t = Math.min(1, dt * 4), dv = VUE - scene.hauteur, avant = scene.hauteur
+    const t = Math.min(1, dt * 4), voulue = scene.vueNormale, dv = voulue - scene.hauteur, avant = scene.hauteur
     // Au moins un pixel par image, sinon l'arrondi arrête le zoom avant la fin.
-    scene.zoomer(Math.abs(dv) < 2 ? VUE : avant + Math.sign(dv) * Math.max(1, Math.abs(dv) * t))
+    scene.zoomer(Math.abs(dv) < 2 ? voulue : avant + Math.sign(dv) * Math.max(1, Math.abs(dv) * t))
     scene.monter(scene.cameraY * (1 - t))
     if (scene.hauteur === avant && scene.cameraY < 0.5) recadre = false
   }
   monde.avancer(dt)
   const h = monde.ambiance.heure, heure = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`
   if (horloge.textContent !== heure) horloge.textContent = heure
+  const ciel = `${monde.ambiance.moment.nom} · ${monde.ambiance.meteo.nom}`
+  if (temps.textContent !== ciel) temps.textContent = ciel
   if (monde.ambiance.moment !== momentVu) { momentVu = monde.ambiance.moment; reglages.maj() }
   scene.dessiner(dt)
   debug.dessiner(monde)

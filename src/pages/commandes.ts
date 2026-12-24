@@ -1,5 +1,5 @@
 import type { Ambiance } from '@/moteur/ambiance'
-import type { Scene } from '@/rendu/scene'
+import { VUE_MIN, type Scene } from '@/rendu/scene'
 
 export function el<K extends keyof HTMLElementTagNameMap>(nom: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...enfants: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = Object.assign(document.createElement(nom), props)
@@ -34,23 +34,84 @@ export function reglagesAmbiance(a: () => Ambiance, change: () => void) {
   return { moment, meteo, maj: () => { moment.maj(); meteo.maj() } }
 }
 
-/** Glisser déplace la vue, la molette zoome vers le curseur. */
+/** Petit écran, tenu dans un sens ou dans l'autre. Même condition que dans style.css. */
+export const PETIT_ECRAN = '(max-width: 700px), (max-height: 500px)'
+
+/** Panneau qu'on replie par son en-tête : en bas à gauche sur ordinateur, barre en haut sur téléphone. */
+export function panneauRepliable(titre: string, infos: Node[], ...contenu: Node[]) {
+  const corps = el('div', { className: 'corps', id: 'corps-menu' }, ...contenu)
+  const entete = el('button', { type: 'button', className: 'entete' }, el('strong', { textContent: titre }), ...infos, el('span', { className: 'fleche', ariaHidden: 'true' }))
+  entete.setAttribute('aria-controls', corps.id)
+  const ouvrir = (o: boolean) => { corps.hidden = !o; entete.setAttribute('aria-expanded', String(o)) }
+  entete.onclick = () => ouvrir(!!corps.hidden)
+  ouvrir(!matchMedia(PETIT_ECRAN).matches)
+  return { panneau: el('div', { className: 'panneau' }, entete, corps), ouvrir }
+}
+
+/** Glisser déplace la vue ; la molette ou deux doigts zooment là où on vise. */
 export function glisser(cible: HTMLElement, scene: Scene, agir: () => void = () => {}) {
-  let depart: { x: number; y: number; camera: number; cameraY: number } | null = null
+  const doigts = new Map<number, { x: number; y: number }>()
+  /** Zoom en cours, gardé avec ses décimales : la scène, elle, arrondit. */
+  let vue = 0
+  /** Vitesse du doigt en pixels d'écran par ms, pour laisser filer la ville quand on la lance */
+  let elan = 0, dernier = 0, file = 0
+  const fraction = (x: number, y: number) => { const c = cible.getBoundingClientRect(); return [(x - c.left) / c.width, (y - c.top) / c.height] as const }
+  const mesurer = () => {
+    const [p, q = p] = [...doigts.values()] as [{ x: number; y: number }, { x: number; y: number }?]
+    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, ecart: Math.hypot(p.x - q.x, p.y - q.y) }
+  }
+  const avancer = (dx: number) => { scene.camera -= (dx * scene.largeur) / cible.clientWidth }
+  const arreter = () => { cancelAnimationFrame(file); file = 0 }
+
   cible.addEventListener('wheel', (ev) => {
     ev.preventDefault()
     agir()
-    const c = cible.getBoundingClientRect()
-    scene.zoomer(scene.hauteur * Math.exp(Math.max(-120, Math.min(120, ev.deltaY)) * 0.0012), (ev.clientX - c.left) / c.width, (ev.clientY - c.top) / c.height)
+    scene.zoomer(scene.hauteur * Math.exp(Math.max(-120, Math.min(120, ev.deltaY)) * 0.0012), ...fraction(ev.clientX, ev.clientY))
   }, { passive: false })
-  cible.addEventListener('pointerdown', (ev) => { agir(); depart = { x: ev.clientX, y: ev.clientY, camera: scene.camera, cameraY: scene.cameraY }; cible.setPointerCapture(ev.pointerId) })
-  cible.addEventListener('pointermove', (ev) => { 
-    if (!depart) return
-    scene.camera = depart.camera - ((ev.clientX - depart.x) * scene.largeur) / cible.clientWidth
-    scene.monter(depart.cameraY + ((ev.clientY - depart.y) * scene.hauteur) / cible.clientHeight)
+  cible.addEventListener('pointerdown', (ev) => {
+    if (doigts.size >= 2) return
+    agir()
+    arreter()
+    elan = 0
+    dernier = ev.timeStamp
+    vue = scene.hauteur
+    doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+    cible.setPointerCapture(ev.pointerId)
   })
-  for (const fin of ['pointerup', 'pointercancel']) cible.addEventListener(fin, () => { depart = null })
-  return () => depart !== null
+  cible.addEventListener('pointermove', (ev) => {
+    const doigt = doigts.get(ev.pointerId)
+    if (!doigt) return
+    const avant = mesurer()
+    doigt.x = ev.clientX
+    doigt.y = ev.clientY
+    const apres = mesurer(), dx = apres.x - avant.x
+    avancer(dx)
+    scene.monter(scene.cameraY + ((apres.y - avant.y) * scene.hauteur) / cible.clientHeight)
+    if (doigts.size === 2) {
+      vue = Math.max(VUE_MIN, Math.min(scene.vueMax, (vue * Math.max(20, avant.ecart)) / Math.max(20, apres.ecart)))
+      if (Math.round(vue) !== scene.hauteur) scene.zoomer(vue, ...fraction(apres.x, apres.y))
+      elan = 0
+    } else {
+      const dt = Math.max(1, ev.timeStamp - dernier)
+      elan += (dx / dt - elan) * Math.min(1, dt / 40)
+    }
+    dernier = ev.timeStamp
+  })
+  for (const fin of ['pointerup', 'pointercancel'] as const) cible.addEventListener(fin, (ev) => {
+    if (!doigts.delete(ev.pointerId) || doigts.size) return
+    const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (fin === 'pointercancel' || ev.pointerType !== 'touch' || calme || ev.timeStamp - dernier > 60 || Math.abs(elan) < 0.05) return
+    let avant = performance.now()
+    const filer = (t: number) => {
+      const dt = Math.max(0, Math.min(50, t - avant))
+      avant = t
+      avancer(elan * dt)
+      elan *= Math.exp(-dt / 325)
+      file = Math.abs(elan) > 0.02 ? requestAnimationFrame(filer) : 0
+    }
+    file = requestAnimationFrame(filer)
+  })
+  return () => doigts.size > 0 || file !== 0
 }
 
 export function montrerErreurs(erreurs: string[]) {

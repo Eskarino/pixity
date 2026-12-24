@@ -15,7 +15,7 @@ L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&
 
 ## Naviguer
 
-Glisse la ville à la souris ou au doigt ; la molette zoome vers le curseur.
+Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là où tu vises. Le menu se replie par son en-tête ; sur téléphone, c'est une barre en haut.
 
 ## Ajouter un truc
 

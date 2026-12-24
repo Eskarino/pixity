@@ -14,7 +14,9 @@ const GOUTTES = 420, GOUTTES_MAX = 2000
 const ETOILES = 400, L_ETOILES = 2560
 export const VUE_MIN = 160
 /** Vue normale : assez reculée pour voir les immeubles posés sur les galeries. */
-export const VUE = 430
+const VUE = 430
+/** Sur téléphone : plus loin en portrait, où l'image est étroite ; plus près en paysage, où elle est basse. */
+const VUE_PORTRAIT = 500, VUE_BASSE = 320
 const VUE_MAX = 520
 /** Hauteur ajoutée aux tours du fond */
 const SURPLUS = 30
@@ -43,6 +45,7 @@ export class Scene {
   largeur = 400
   hauteur = VUE
   private parent!: HTMLElement
+  private normale = 0
   /** Image de la ville, un pixel pour un pixel, agrandie ensuite vers l'écran */
   private image = RenderTexture.create({ width: 400, height: HAUTEUR, scaleMode: 'nearest', dynamic: true })
   private sortie = new Container()
@@ -84,6 +87,12 @@ export class Scene {
     this.dimensionner()
   }
 
+  /** Vue de départ, selon la forme de l'écran. */
+  get vueNormale() {
+    const { clientWidth: l, clientHeight: h } = this.parent
+    return Math.min(this.vueMax, l < h * 0.8 ? VUE_PORTRAIT : h < 500 ? VUE_BASSE : VUE)
+  }
+
   /** Vue la plus reculée, sans dépasser la longueur de la ville. */
   get vueMax() {
     const { clientWidth: l, clientHeight: h } = this.parent
@@ -105,10 +114,17 @@ export class Scene {
   private dimensionner() {
     const { clientWidth: l, clientHeight: h } = this.parent
     if (!l || !h) return
-    if (this.monde) this.hauteur = Math.min(this.hauteur, this.vueMax)
-    this.largeur = Math.max(100, Math.round((this.hauteur * l) / h))
+    if (this.monde) {
+      // Le téléphone a pivoté : on reprend la vue de départ, sauf si on avait zoomé.
+      const normale = this.vueNormale
+      if (normale !== this.normale && this.hauteur === this.normale) this.hauteur = normale
+      this.normale = normale
+      this.hauteur = Math.min(this.hauteur, this.vueMax)
+    }
+    this.largeur = Math.max(40, Math.round((this.hauteur * l) / h))
     // Agrandissement entier, puis ajustement doux par le navigateur : tous les pixels gardent la même taille.
-    const k = Math.max(1, Math.min(6, Math.ceil((h * devicePixelRatio) / this.hauteur - 0.01)))
+    // Au-delà de 2 points par pixel, l'œil ne voit plus la différence mais la batterie, si.
+    const k = Math.max(1, Math.min(6, Math.ceil((h * Math.min(2, devicePixelRatio)) / this.hauteur - 0.01)))
     this.image.resize(this.largeur, this.hauteur)
     this.agrandi.scale.set(k)
     this.app.renderer.resize(this.largeur * k, this.hauteur * k)
@@ -254,7 +270,7 @@ export class Scene {
   versEcranY(y: number, plan: PlanVille = 'rue'): number {
     return y + this.hauteur - HAUTEUR + Math.round(this.cameraY * PARALLAXE[plan].y)
   }
-  get hautMax() { return Math.max(0, VUE - this.hauteur) }
+  get hautMax() { return Math.max(0, this.vueNormale - this.hauteur) }
 
   dessiner(dt: number) {
     this.rue.y = this.versEcranY(0)
