@@ -6,8 +6,8 @@ import { chargerBibliotheque, METEOS, MOMENTS } from '@/moteur/registre'
 import { definirTruc, SOL, type DefTruc } from '@/moteur/types'
 import { Debug, libelle } from '@/rendu/debug'
 import { Scene } from '@/rendu/scene'
-import { chargerPlanches } from '@/rendu/visuel'
-import { bascule, boucle, el, glisser, montrerErreurs, reglagesAmbiance } from './commandes'
+import { chargerPlanches, stylesDe } from '@/rendu/visuel'
+import { bascule, boucle, choix, el, glisser, montrerErreurs, reglagesAmbiance } from './commandes'
 
 const params = new URLSearchParams(location.search)
 const parent = document.querySelector<HTMLElement>('#scene')!, liste = document.querySelector<HTMLElement>('#liste')!, fiche = document.querySelector<HTMLElement>('#fiche')!
@@ -72,6 +72,7 @@ function decrire() {
   }
   const marques = [...new Set((truc.reactions ?? []).flatMap((r) => (r.marque ? [r.marque] : [])))]
   const a = truc.apparition
+  const styles = stylesDe([truc]), choixStyle = choix(styles, () => scene.style || styles[0]!.id, (id) => { scene.style = id })
   const visiteurs = trucs.filter((t) => t.deplacement && t !== truc)
   fiche.replaceChildren(
     el('div', {}, el('h1', { textContent: truc.nom }), el('p', { textContent: `${truc.categorie}${truc.etiquettes?.length ? ' · ' + truc.etiquettes.join(', ') : ''}` })),
@@ -83,6 +84,7 @@ function decrire() {
     section('Exemplaire', el('div', { className: 'rang' },
       el('button', { type: 'button', textContent: 'Un autre', onclick: () => { exemplaire++; installer() } }),
       ...(truc.deplacement ? [bascule('Caméra suiveuse', suivre, (v) => { suivre = v })] : []))),
+    ...(styles.length > 1 ? [section('Style', el('div', { className: 'rang' }, ...choixStyle.boutons))] : []),
     section('Faire venir', boutons(visiteurs.map((t) => t.id), (id) => { const v = monde.faireVenir(trucs.find((t) => t.id === id)!, `venu${venus++}`, CENTRE - 120); if (v) v.opacite = 1 })),
     section('Offre', puces([...compte].map(([s, n]) => `${s} × ${n}`))),
     section('Recherche', puces(Object.entries(truc.recherche ?? {}).map(([b, r]) => `${b} : ${typeof r === 'string' ? r : r.service + (r.etiquettes ? ` + ${r.etiquettes.join(', ')}` : '')}`))),

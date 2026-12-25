@@ -15,6 +15,8 @@ L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&
 
 `passants` vaut 0.5, 1, 2 (normal), 3 ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
 
+`style` choisit le dessin des passants : `elances` (normal), `detailles` ou `manga`. Il ne change que l'image : la ville vit exactement de la même façon.
+
 ## Naviguer
 
 Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là où tu vises. Le menu se replie par son en-tête ; sur téléphone, c'est une barre en haut.
@@ -138,6 +140,10 @@ Par code, avec les couleurs **du plein jour** : la lumière du moment s'applique
 | `p.devant(() => ...)` | Passe devant les personnages (rambardes) |
 | `p.vapeur(x, y)` | Source de vapeur |
 
+Pour proposer plusieurs dessins au choix, déclarer `apparence.styles: [{ id, nom }]` : le menu affiche les boutons, et `dessiner` reçoit le style choisi dans `vue.style`. Seul le style affiché occupe la mémoire.
+
+Pour un humain, `tirerPersonne` et `dessinerPersonne` (`src/kit/personne.ts`) fournissent corps, tenues, coiffures, accessoires et toutes les poses, dans les trois styles (voir `passant.ts`).
+
 Avec un PNG posé à côté du fichier : une ligne par pose, une colonne par image, cases de la taille du truc.
 
 ```ts
@@ -168,7 +174,7 @@ Un bâtiment peut servir de socle à une galerie, ou être posé dessus, s'il d�
 
 ```
 src/trucs/     la bibliothèque
-src/kit/       ce qu'un truc peut importer (définitions, couleurs, enseignes, immeuble)
+src/kit/       ce qu'un truc peut importer (définitions, couleurs, enseignes, immeuble, personne)
 src/moteur/    la simulation, sans affichage : générateur, chemins, comportements, ambiance
 src/rendu/     l'affichage PixiJS : plans, mégalopole de l'horizon, lumière, météo, pinceau, debug
 src/pages/     la ville et le catalogue

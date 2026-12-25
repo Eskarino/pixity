@@ -51,6 +51,7 @@ export class Scene {
   private sortie = new Container()
   private agrandi = this.sortie.addChild(new Sprite(this.image))
   private monde!: Monde
+  private styleActuel = ''
   private visuels = new Map<Entite, Visuel>()
   /** Tout ce qui éclaire les passants, en coordonnées du monde */
   private lampes: { x: number; y: number; rayon: number; force: number; couleur: Rvb }[] = []
@@ -230,8 +231,16 @@ export class Scene {
     poser(this.moyen, decor.skyline(monde.graine, 'moyen', 232, 35, 110, 0.11, SURPLUS))
   }
 
+  /** Style de dessin, pour les trucs qui en proposent plusieurs. */
+  get style() { return this.styleActuel }
+  set style(style: string) {
+    if (style === this.styleActuel) return
+    this.styleActuel = style
+    for (const v of this.visuels.values()) v.restyler(style)
+  }
+
   private ajouter(e: Entite): Visuel {
-    const v = new Visuel(e)
+    const v = new Visuel(e, this.style)
     const parent = { rue: this.rue, 'ciel-moyen': this.cielMoyen, 'ciel-lointain': this.cielLointain }[e.plan]
     parent.addChild(v.fond, v.devant)
     this.visuels.set(e, v)

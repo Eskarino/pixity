@@ -3,7 +3,7 @@ import { Ambiance, courseSoleil } from '@/moteur/ambiance'
 import { genererVille, reglerFoule } from '@/moteur/generateur'
 import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS, verifierTruc } from '@/moteur/registre'
-import { definirTruc, GALERIE, SOL, type DefTruc } from '@/moteur/types'
+import { definirTruc, GALERIE, SOL, type ApparenceDessinee, type DefTruc } from '@/moteur/types'
 
 let trucs: DefTruc[]
 beforeAll(async () => {
@@ -259,6 +259,29 @@ describe('galeries', () => {
       expect(clients.size).toBeGreaterThan(2)
       expect(montes.size).toBeGreaterThan(2)
     }
+  })
+})
+
+describe('styles', () => {
+  it('chaque style dessine toutes les poses des passants, différemment, avec des couleurs et des positions valides', () => {
+    const passants = ville(42).entites.filter((e) => e.truc.id === 'passant')
+    const a = passants[0]!.truc.apparence as ApparenceDessinee<any>
+    expect(a.styles!.length).toBe(3)
+    const tracer = (moi: any, pose: string, image: number, style: string, marques = new Set<string>()) => {
+      const traits: unknown[][] = []
+      const p = new Proxy({}, { get: () => (...args: unknown[]) => { traits.push(args) } })
+      a.dessiner(p as any, moi, { pose, image, marques, style })
+      for (const v of traits.flat()) {
+        if (typeof v === 'number' ? !Number.isFinite(v) || Math.abs(v) > 50 : !/^#([0-9a-f]{6}|[0-9a-f]{8})$/.test(String(v))) throw new Error(`${style}, ${pose} ${image} : ${v}`)
+      }
+      return JSON.stringify(traits)
+    }
+    for (const { moi } of passants) {
+      for (const [pose, { images = 1 }] of Object.entries(a.poses!))
+        for (let i = 0; i < images; i++) expect(new Set(a.styles!.map((s) => tracer(moi, pose, i, s.id))).size).toBe(3)
+      for (const s of a.styles!) expect(tracer(moi, 'marcher', 0, s.id, new Set(['parapluie']))).not.toBe(tracer(moi, 'marcher', 0, s.id))
+    }
+    expect(new Set(passants.map((e) => tracer(e.moi, 'debout', 0, 'elances'))).size).toBe(passants.length)
   })
 })
 

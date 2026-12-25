@@ -6,7 +6,7 @@ import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS } from '@/moteur/registre'
 import { Debug } from '@/rendu/debug'
 import { Scene } from '@/rendu/scene'
-import { chargerPlanches } from '@/rendu/visuel'
+import { chargerPlanches, stylesDe } from '@/rendu/visuel'
 import { bascule, boucle, choix, el, glisser, montrerErreurs, panneauRepliable, PETIT_ECRAN, rang, reglagesAmbiance } from './commandes'
 
 const params = new URLSearchParams(location.search)
@@ -28,6 +28,9 @@ let galeries = GALERIES.find((g) => g.id === params.get('galeries'))?.id ?? 'que
 const FOULES = [{ id: '0.5', nom: 'Désert' }, { id: '1', nom: 'Calme' }, { id: '2', nom: 'Normal' }, { id: '3', nom: 'Animé' }, { id: '5', nom: 'Foule' }]
 const FOULE_NORMALE = '2'
 let foule = FOULES.find((f) => f.id === params.get('passants'))?.id ?? FOULE_NORMALE
+/** Façons de dessiner les habitants : proposées par les trucs eux-mêmes. */
+const STYLES = stylesDe(trucs), STYLE_NORMAL = STYLES[0]?.id ?? ''
+scene.style = STYLES.find((s) => s.id === params.get('style'))?.id ?? STYLE_NORMAL
 /** Vrai pendant que la caméra revient en douceur au cadrage normal */
 let recadre = false
 
@@ -56,6 +59,7 @@ function noterAdresse() {
   const p = new URLSearchParams({ graine: String(graine), moment: monde.ambiance.moment.id, meteo: monde.ambiance.meteo.id })
   if (galeries !== 'quelques') p.set('galeries', galeries)
   if (foule !== FOULE_NORMALE) p.set('passants', foule)
+  if (scene.style !== STYLE_NORMAL) p.set('style', scene.style)
   if (monde.ambiance.cycle) p.set('cycle', '')
   if (monde.ambiance.cycleMeteo) p.set('cycle-meteo', '')
   if (debug.options.etats) p.set('debug', '')
@@ -72,11 +76,13 @@ if (params.has('debug')) debug.options = { etats: true, chemins: params.get('deb
 const horloge = el('span', { className: 'horloge', title: 'Heure de la ville' }), temps = el('span', { className: 'temps' })
 const choixGaleries = choix(GALERIES, () => galeries, (id) => { galeries = id as Galeries; generer(); noterAdresse() })
 const choixFoule = choix(FOULES, () => foule, (id) => { foule = id; reglerFoule(monde, trucs, Number(id)); noterAdresse() })
+const choixStyle = choix(STYLES, () => scene.style, (id) => { scene.style = id; noterAdresse() })
 const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
   rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(Math.floor(Math.random() * 1e5) + 1) }),
     bascule('Défilement', defile, (a) => { defile = a })),
   rang('Galeries', ...choixGaleries.boutons),
   rang('Passants', ...choixFoule.boutons),
+  ...(STYLES.length > 1 ? [rang('Style', ...choixStyle.boutons)] : []),
   rang('Vue', el('button', { type: 'button', textContent: 'Normale', onclick: () => { recadre = true } }), el('span', { textContent: matchMedia('(pointer: coarse)').matches ? 'deux doigts pour zoomer' : 'molette pour zoomer' })),
   rang('Moment', ...reglages.moment.boutons),
   rang('Météo', ...reglages.meteo.boutons),

@@ -1,7 +1,7 @@
 import { Container, Sprite, type Texture } from 'pixi.js'
 import type { Entite } from '@/moteur/entite'
 import { hacher } from '@/moteur/hasard'
-import type { ApparencePng, DefTruc } from '@/moteur/types'
+import type { ApparencePng, DefTruc, Style } from '@/moteur/types'
 import { Pinceau, type Dessin, type Halo, type Plan, type Vie } from './pinceau'
 import { HALO_R, texture, textureHalo } from './textures'
 
@@ -19,11 +19,15 @@ export async function chargerPlanches(trucs: DefTruc[]) {
   }))
 }
 
-export function dessiner(e: Entite, pose = e.pose, image = 0): Dessin {
+/** Tous les styles proposés par ces trucs, sans doublon. */
+export const stylesDe = (trucs: DefTruc[]): Style[] =>
+  [...new Map(trucs.flatMap((t) => ('styles' in t.apparence && t.apparence.styles) || []).reverse().map((s) => [s.id, s])).values()].reverse()
+
+export function dessiner(e: Entite, pose = e.pose, image = 0, style = ''): Dessin {
   const { l, h } = e.taille, a = e.truc.apparence
   const p = new Pinceau(l, h)
   if ('png' in a) dessinerPng(p, a, pose, image, l, h)
-  else a.dessiner(p, e.moi, { pose, image, marques: e.marques })
+  else a.dessiner(p, e.moi, { pose, image, marques: e.marques, style: a.styles?.find((s) => s.id === style)?.id ?? a.styles?.[0]?.id ?? '' })
   return p.finir()
 }
 function dessinerPng(p: Pinceau, a: ApparencePng, pose: string, image: number, l: number, h: number) {
@@ -116,7 +120,7 @@ export class Visuel {
   private vues = new Map<string, { fond: PlanVue; devant: PlanVue | null }>()
   private active = ''
 
-  constructor(readonly e: Entite) {
+  constructor(readonly e: Entite, private style = '') {
     this.vapeurs = this.afficher()
   }
 
@@ -129,7 +133,7 @@ export class Visuel {
     if (avant) { avant.fond.visible = false; if (avant.devant) avant.devant.visible = false }
     let v = this.vues.get(cle), vapeurs: Dessin['vapeurs'] = []
     if (!v) {
-      const d = dessiner(e, e.pose, image)
+      const d = dessiner(e, e.pose, image, this.style)
       vapeurs = d.vapeurs
       v = { fond: this.fond.addChild(new PlanVue(d.fond, d.marge, e.id)), devant: d.devant && this.devant.addChild(new PlanVue(d.devant, d.marge, e.id + 5000)) }
       this.vues.set(cle, v)
@@ -138,6 +142,20 @@ export class Visuel {
     if (v.devant) v.devant.visible = true
     this.active = cle
     return vapeurs
+  }
+
+  /** Change de style : les images de l'ancien quittent la mémoire, les nouvelles se dessinent au besoin. */
+  restyler(style: string) {
+    this.style = style
+    const a = this.e.truc.apparence
+    if (!('styles' in a) || !a.styles) return
+    this.oublier()
+    this.active = ''
+  }
+
+  private oublier() {
+    for (const v of this.vues.values()) { v.fond.liberer(); v.devant?.liberer() }
+    this.vues.clear()
   }
 
   /** Place le visuel à l'écran. x = position de l'entité à l'écran. */
@@ -162,7 +180,7 @@ export class Visuel {
   }
 
   liberer() {
-    for (const v of this.vues.values()) { v.fond.liberer(); v.devant?.liberer() }
+    this.oublier()
     this.fond.destroy()
     this.devant.destroy()
   }

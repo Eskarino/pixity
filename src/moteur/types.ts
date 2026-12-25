@@ -72,8 +72,11 @@ export interface Vue {
   image: number
   /** Signes donnés par les réactions, ex. 'parapluie' */
   marques: ReadonlySet<string>
+  /** Style de dessin choisi dans le menu, parmi `apparence.styles`. Vide si le truc n'en propose pas. */
+  style: string
 }
 
+export interface Style { id: string; nom: string }
 export interface Pose { images?: number; ips?: number }
 
 export interface ApparenceDessinee<D> {
@@ -81,6 +84,8 @@ export interface ApparenceDessinee<D> {
   poses?: Record<string, Pose>
   /** false : ne pas retourner l'image quand le truc va à gauche (utile s'il porte du texte) */
   miroir?: boolean
+  /** Plusieurs façons de le dessiner, au choix dans le menu. La première sert par défaut. */
+  styles?: Style[]
 }
 export interface ApparencePng {
   /** Fichier posé à côté du truc. Une ligne par pose, une colonne par image, cases de la taille du truc. */
