@@ -168,6 +168,10 @@ Le bouton « Cycle » de la météo tire un temps au sort toutes les 40 à 80 se
 
 Chaque moment déclare son `heure`. Il cède la place au suivant pendant les trois heures qui le précèdent. Le soleil et la lune suivent l'horloge. Une journée complète dure 240 secondes en cycle automatique (`DUREE_JOUR` dans `src/moteur/ambiance.ts`).
 
+## La boucle
+
+La ville boucle sur elle-même au bout d'environ 26 immeubles : `LONGUEUR` (`src/moteur/generateur.ts`). Tout y vit en permanence, même hors de l'écran : l'allonger coûte du calcul. Le `max` d'une apparition vaut pour la ville entière.
+
 ## Les galeries
 
 Par endroits, une passerelle court devant les façades au niveau du 2e étage, avec ses propres boutiques, et parfois une seconde au-dessus. Le réglage « Galeries » en choisit la quantité. Le relief est tiré au sort par `relief` (`src/moteur/generateur.ts`), mais ne monte ou ne descend que d'un niveau à la fois : rue, 1er, 2e, 1er, rue...

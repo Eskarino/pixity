@@ -18,6 +18,8 @@ const SAUTABLES: TypeChemin[] = ['balcon', 'toit', 'facade', 'auvent']
 export class Reseau {
   noeuds: Noeud[] = []
   aretes: Arete[] = []
+  /** Arêtes déjà triées par types de chemin : le réseau ne change plus une fois tracé. */
+  private tirages = new Map<string, { possibles: (readonly [Arete, number])[]; total: number }>()
 
   constructor(readonly largeur: number, segments: Segment[]) {
     const n = Math.ceil(largeur / 100)
@@ -78,7 +80,10 @@ export class Reseau {
   }
   /** Plus court décalage horizontal de a vers b, en tenant compte de la boucle. */
   ecart(a: number, b: number): number {
-    const d = this.boucler(b - a)
+    // Appelé sans cesse : presque toujours, les deux points sont du même côté de la boucle.
+    const direct = b - a
+    if (Math.abs(direct) <= this.largeur / 2) return direct
+    const d = this.boucler(direct)
     return d > this.largeur / 2 ? d - this.largeur : d
   }
 
@@ -102,9 +107,14 @@ export class Reseau {
 
   /** Lieu au hasard sur ces chemins, r et s dans [0, 1[. */
   auHasard(types: readonly TypeChemin[], r: number): Lieu | null {
-    const possibles = this.aretes.map((e, i) => [e, i] as const).filter(([e]) => types.includes(e.type))
-    let reste = r * possibles.reduce((s, [e]) => s + e.long, 0)
-    for (const [e, arete] of possibles) {
+    const cle = types.join()
+    let choix = this.tirages.get(cle)
+    if (!choix) {
+      const possibles = this.aretes.map((e, i) => [e, i] as const).filter(([e]) => types.includes(e.type))
+      this.tirages.set(cle, (choix = { possibles, total: possibles.reduce((s, [e]) => s + e.long, 0) }))
+    }
+    let reste = r * choix.total
+    for (const [e, arete] of choix.possibles) {
       if (reste < e.long) return { arete, d: reste }
       reste -= e.long
     }

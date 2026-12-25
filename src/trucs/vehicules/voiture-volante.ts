@@ -14,7 +14,7 @@ export default definirTruc<Voiture>({
   nom: 'Voiture volante',
   categorie: 'vehicule',
   etiquettes: ['volant'],
-  apparition: { ou: ['ciel', 'ciel-moyen', 'ciel-lointain'], frequence: 3.6, max: 14, altitude: [-20, 84] },
+  apparition: { ou: ['ciel', 'ciel-moyen', 'ciel-lointain'], frequence: 3.6, max: 28, altitude: [-20, 84] },
 
   creer: (alea, place) => ({
     modele: place.zone === 'ciel-lointain' ? 'lointaine' : place.zone === 'ciel-moyen' ? 'moyenne' : 'proche',

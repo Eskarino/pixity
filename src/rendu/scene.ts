@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, RenderTexture, Sprite, Texture, TilingSprite } from 'pixi.js'
 import { BANDES_CIEL, melangerRvb, rvb, versNombre, type Rvb } from '@/moteur/ambiance'
 import type { Entite } from '@/moteur/entite'
+import { LONGUEUR } from '@/moteur/generateur'
 import { Alea } from '@/moteur/hasard'
 import { PARALLAXE, type Monde } from '@/moteur/monde'
 import { HAUTEUR, LARGEUR_MAX, SOL, type PlanVille } from '@/moteur/types'
@@ -99,7 +100,7 @@ export class Scene {
   /** Vue la plus reculée, sans dépasser la longueur de la ville. */
   get vueMax() {
     const { clientWidth: l, clientHeight: h } = this.parent
-    const longueur = ((this.monde?.largeur ?? 1650) - LARGEUR_MAX - 10) * (h / Math.max(1, l))
+    const longueur = ((this.monde?.largeur ?? LONGUEUR) - LARGEUR_MAX - 10) * (h / Math.max(1, l))
     return Math.max(VUE_MIN, Math.floor(Math.min(VUE_MAX, longueur)))
   }
 
@@ -376,7 +377,8 @@ export class Scene {
     const ecl: Eclairage = { teinte: versNombre(teinte), lumieres: Math.min(1, lu.lumieres + te.assombrit * 0.6), t }
     this.sol.tint = versNombre(teinte.map((v) => v * (1 - a.mouille * 0.3)) as Rvb)
     this.sol.tilePosition.x = -Math.round(this.camera)
-    for (const e of this.visuels.keys()) if (!m.entites.includes(e)) this.retirer(e)
+    const la = new Set(m.entites)
+    for (const e of this.visuels.keys()) if (!la.has(e)) this.retirer(e)
     // Plus c'est loin, plus la teinte se fond dans l'air.
     const airs = Object.fromEntries((['rue', 'ciel-moyen', 'ciel-lointain'] as const).map((p, i) => [p, { ...ecl, teinte: versNombre(melangerRvb(teinte, voile(lu.moyen), i * 0.15)) }])) as Record<PlanVille, Eclairage>
     for (const e of m.entites) {

@@ -7,7 +7,7 @@ export default definirTruc({
   nom: 'Chat',
   categorie: 'habitant',
   etiquettes: ['animal', 'petit'],
-  apparition: { ou: ['trottoir', 'toit', 'balcon'], frequence: 2, max: 12 },
+  apparition: { ou: ['trottoir', 'toit', 'balcon'], frequence: 2, max: 24 },
 
   creer(alea) {
     const [robe, clair] = alea.choisir(ROBES)

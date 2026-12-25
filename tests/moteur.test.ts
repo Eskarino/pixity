@@ -52,6 +52,13 @@ describe('vie de la ville', () => {
     for (const attendu of ['passant:repas', 'passant:jeu', 'passant:achats', 'passant:verre', 'passant:logement', 'passant:point-de-vue', 'chat:perchoir', 'chat:gamelle', 'chat:compagnie', 'voiture-volante:stationnement'])
       expect([...vus]).toContain(attendu)
   })
+  it('la ville fait environ 26 immeubles avant de boucler', () => {
+    for (const graine of [1, 42, 1798]) {
+      const n = ville(graine).entites.filter((e) => e.truc.categorie === 'batiment').length
+      expect(n).toBeGreaterThan(22)
+      expect(n).toBeLessThan(30)
+    }
+  })
   it('personne ne se téléporte', () => {
     const m = ville(5)
     const avant = new Map(m.entites.map((e) => [e, [e.x, e.y]]))
@@ -244,16 +251,16 @@ describe('galeries', () => {
     for (const galeries of ['quelques', 'beaucoup'] as const) {
       let doubles = 0
       for (let graine = 1; graine <= 300; graine++) {
-        const r = relief(graine, 14, galeries)
-        expect(r.length).toBe(14)
-        r.forEach((v, i) => expect(Math.abs(v - r[(i + 1) % 14]!)).toBeLessThanOrEqual(1))
+        const r = relief(graine, 26, galeries)
+        expect(r.length).toBe(26)
+        r.forEach((v, i) => expect(Math.abs(v - r[(i + 1) % 26]!)).toBeLessThanOrEqual(1))
         expect(r).toContain(0)
         expect(r).toContain(1)
         if (r.includes(2)) doubles++
       }
       expect(doubles).toBeGreaterThan(100)
     }
-    expect(new Set(relief(1, 14, 'aucune'))).toEqual(new Set([0]))
+    expect(new Set(relief(1, 26, 'aucune'))).toEqual(new Set([0]))
   })
   it('rien de posé n’est assez large pour disparaître avant d’être sorti de l’écran', () => {
     for (const graine of [1, 7, 42, 1798]) {

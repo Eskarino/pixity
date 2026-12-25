@@ -4,6 +4,8 @@ import { Monde, PAS } from './monde'
 import { GALERIE, SOL, type DefTruc, type Zone } from './types'
 
 const ECRAN = 500
+/** Longueur de la ville avant qu'elle ne boucle, en pixels : 26 immeubles environ. */
+export const LONGUEUR = 3300
 
 /**
  * Tirage par concours : chaque candidat reçoit une note qui ne dépend que de lui.
@@ -62,7 +64,7 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   const alea = new Alea(graine, 'parcelles')
   const parcelles: Parcelle[] = []
   let x = 6
-  while (x < 1650) {
+  while (x < LONGUEUR) {
     const l = alea.entier(96, 144)
     parcelles.push({ x, l })
     x += l + (alea.chance(0.3) ? alea.entier(16, 28) : 3)
@@ -211,11 +213,13 @@ function emplacement(m: Monde, zone: Zone, alea: Alea, l: number, altitude: [num
       .flatMap((c) => c.points.map(([px, py]) => ({ x: e.x + px, y: e.y - e.taille.h + py, demi: 0, dy: 20 })))),
     ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100 && !e.truc.apparition.ou.includes('galerie')).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y, demi: e.taille.l / 2, dy: 20 })),
   ]
-  const libre = (x: number, y: number) => genes.every((g) => Math.abs(m.reseau.ecart(x + l / 2, g.x)) >= l / 2 + g.demi + 7 || Math.abs(g.y - y) > g.dy)
+  const ecarte = (g: (typeof genes)[number], x: number) => Math.abs(m.reseau.ecart(x + l / 2, g.x)) >= l / 2 + g.demi + 7
+  const libre = (x: number, y: number) => genes.every((g) => Math.abs(g.y - y) > g.dy || ecarte(g, x))
   const batiments = m.entites.filter((e) => e.truc.categorie === 'batiment')
   if (zone === 'trottoir') {
     const p = Math.round(alea.entre(...profondeur)), y = SOL + p
-    const places = Array.from({ length: Math.floor(m.largeur) }, (_, x) => x).filter((x) => libre(x, y))
+    const proches = genes.filter((g) => Math.abs(g.y - y) <= g.dy)
+    const places = Array.from({ length: Math.floor(m.largeur) }, (_, x) => x).filter((x) => proches.every((g) => ecarte(g, x)))
     if (!places.length) return null
     // Parmi quelques places au hasard, celle qui cache le moins les façades : plutôt une ruelle qu'une vitrine.
     const cachees = (x: number) => batiments.reduce((s, e) => {

@@ -5,7 +5,7 @@ export default definirTruc({
   nom: 'Passant',
   categorie: 'habitant',
   etiquettes: ['humain'],
-  apparition: { ou: ['trottoir'], frequence: 13, max: 55 },
+  apparition: { ou: ['trottoir'], frequence: 13, max: 110 },
 
   creer: tirerPersonne,
   taille: { l: 14, h: 22 },
