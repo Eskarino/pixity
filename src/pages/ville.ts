@@ -8,6 +8,7 @@ import { Debug } from '@/rendu/debug'
 import { Scene } from '@/rendu/scene'
 import { chargerPlanches, stylesDe } from '@/rendu/visuel'
 import { bascule, boucle, choix, el, glisser, montrerErreurs, panneauRepliable, PETIT_ECRAN, rang, reglagesAmbiance } from './commandes'
+import { creerMusique } from './musique'
 
 const params = new URLSearchParams(location.search)
 const parent = document.querySelector<HTMLElement>('#scene')!
@@ -19,7 +20,9 @@ const scene = new Scene()
 await scene.demarrer(parent)
 const debug = new Debug(scene, parent)
 
-let graine = Number(params.get('graine')) || 1798
+const auHasard = () => Math.floor(Math.random() * 1e5) + 1
+/** Une autre ville à chaque visite, sauf si l'adresse en désigne une. */
+let graine = Number(params.get('graine')) || auHasard()
 let monde: Monde
 let defile = !params.has('fixe') && !matchMedia('(prefers-reduced-motion: reduce)').matches
 const GALERIES: { id: Galeries; nom: string }[] = [{ id: 'aucune', nom: 'Aucune' }, { id: 'quelques', nom: 'Par endroits' }, { id: 'beaucoup', nom: 'Beaucoup' }]
@@ -66,9 +69,10 @@ function noterAdresse() {
   history.replaceState(null, '', `?${p}`)
 }
 
+const musique = creerMusique(() => graine)
 const saisie = el('input', { type: 'number', value: String(graine), title: 'Graine' })
 saisie.setAttribute('aria-label', 'Graine')
-const changer = (g: number) => { graine = g; saisie.value = String(g); generer(); noterAdresse() }
+const changer = (g: number) => { graine = g; saisie.value = String(g); generer(); musique.changerVille(); noterAdresse() }
 saisie.onchange = () => changer(Math.abs(Math.floor(Number(saisie.value))) || 1)
 const reglages = reglagesAmbiance(() => monde.ambiance, noterAdresse)
 
@@ -78,8 +82,9 @@ const choixGaleries = choix(GALERIES, () => galeries, (id) => { galeries = id as
 const choixFoule = choix(FOULES, () => foule, (id) => { foule = id; reglerFoule(monde, trucs, Number(id)); noterAdresse() })
 const choixStyle = choix(STYLES, () => scene.style, (id) => { scene.style = id; noterAdresse() })
 const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
-  rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(Math.floor(Math.random() * 1e5) + 1) }),
+  rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(auHasard()) }),
     bascule('Défilement', defile, (a) => { defile = a })),
+  rang('Musique', ...musique.commandes),
   rang('Galeries', ...choixGaleries.boutons),
   rang('Passants', ...choixFoule.boutons),
   ...(STYLES.length > 1 ? [rang('Style', ...choixStyle.boutons)] : []),
@@ -92,7 +97,7 @@ const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
     bascule('Offres', debug.options.offres, (a) => { debug.options.offres = a }),
     el('a', { href: 'catalogue.html', textContent: 'Catalogue' })),
 )
-if (!params.has('sansmenu')) document.body.append(panneau)
+if (!params.has('sansmenu')) { document.body.append(panneau); musique.demander() }
 
 const glisse = glisser(scene.app.canvas, scene, () => {
   recadre = false
@@ -109,6 +114,7 @@ boucle((dt) => {
     if (scene.hauteur === avant && scene.cameraY < 0.5) recadre = false
   }
   monde.avancer(dt)
+  musique.suivre(monde.ambiance.contexte)
   const h = monde.ambiance.heure, heure = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`
   if (horloge.textContent !== heure) horloge.textContent = heure
   const ciel = `${monde.ambiance.moment.nom} · ${monde.ambiance.meteo.nom}`

@@ -26,6 +26,11 @@ a { color: #8fe4ff; }
 .rang { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rang > .titre { width: 70px; color: #aaa4dc; }
 .rang input { width: 100px; }
+.question { padding: 16px 20px; background: #0f0d2b; color: inherit; border: 2px solid #4b3fa0; text-align: center; }
+.question::backdrop { background: #0b0b2466; }
+.question button { min-width: 90px; min-height: 44px; }
+button:disabled { opacity: 0.45; cursor: default; }
+
 .erreurs { position: fixed; top: 10px; left: 10px; right: 10px; padding: 10px; background: #5a1230ee; border: 2px solid #ff4d6d; white-space: pre-wrap; }
 
 body.catalogue { display: grid; grid-template-columns: 190px 1fr 330px; }

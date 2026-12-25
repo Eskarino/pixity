@@ -11,7 +11,7 @@ npm test         # vérifie la simulation et tous les trucs
 npm run build    # version à publier, dans dist/
 ```
 
-L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup&passants=5`. Sans rien préciser, la ville s'ouvre au crépuscule, avec le jour et la météo en cycle ; un lien qui fixe `moment` ou `meteo` le garde, sauf si on ajoute `cycle` ou `cycle-meteo`.
+L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup&passants=5`. Sans graine, la ville est tirée au hasard à chaque visite. Sans rien préciser d'autre, elle s'ouvre au crépuscule, avec le jour et la météo en cycle ; un lien qui fixe `moment` ou `meteo` le garde, sauf si on ajoute `cycle` ou `cycle-meteo`.
 
 `passants` vaut 0.5, 1, 2 (normal), 3 ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
 
@@ -20,6 +20,10 @@ L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&
 ## Naviguer
 
 Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là où tu vises. Le menu se replie par son en-tête ; sur téléphone, c'est une barre en haut.
+
+## La musique
+
+Elle vient de [Lofity](https://lofity.tibop.fr), chargée en direct : ce qu'on y ajoute s'entend ici sans rien changer. La page pose la question à l'ouverture (sauf avec `sansmenu`), puis tout se règle dans le menu. La graine de la ville choisit le premier morceau, les suivants s'enchaînent sans fin. Le titre affiché ouvre ce morceau dans Lofity. La pluie, la nuit et le brouillard changent le son : tout est dans `ecouterVille` (`src/pages/musique.ts`). Si Lofity est injoignable, la ville continue sans musique.
 
 ## Ajouter un truc
 
