@@ -7,7 +7,7 @@ const LOFITY = 'https://lofity.tibop.fr/lofity.js'
 /** Ce dont on se sert dans Lofity */
 interface Lofity {
   readonly enLecture: boolean
-  surMorceau?: (m: { titre: string }) => void
+  surMorceau?: (m: { titre: string; graine: number }) => void
   jouer(graine: number): void
   pause(): unknown
   reprendre(): unknown
@@ -18,7 +18,7 @@ interface Reglages { pluie: number; energie: number; lumiere: number }
 
 /** Ce que la ville fait à la musique, de 0 à 1. Sous 0,3 d'énergie, Lofity fait taire la batterie. */
 export const ecouterVille = (c: Pick<Contexte, 'nuit' | 'pluie' | 'brume'>): Reglages => ({
-  pluie: c.pluie * 0.8,
+  pluie: c.pluie * 0.25,
   energie: 0.65 - 0.3 * c.nuit,
   lumiere: 0.6 - 0.2 * c.nuit - 0.3 * c.brume,
 })
@@ -32,7 +32,8 @@ export function creerMusique(graine: () => number) {
   const charger = () => (chargement ??= import(/* @vite-ignore */ LOFITY)
     .then(async (m: { creerLofity(): Promise<Lofity> }) => {
       lofity = await m.creerLofity()
-      lofity.surMorceau = (m) => { titre.textContent = m.titre }
+      // Le titre mène au morceau dans Lofity : pratique pour le garder, ou pour dire lequel ne plaît pas.
+      lofity.surMorceau = (m) => titre.replaceChildren(el('a', { href: `https://lofity.tibop.fr/?graine=${m.graine}`, target: '_blank', rel: 'noopener', textContent: m.titre }))
       if (reglages) lofity.regler(reglages)
     })
     .catch(() => { chargement = undefined }))

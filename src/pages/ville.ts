@@ -20,7 +20,9 @@ const scene = new Scene()
 await scene.demarrer(parent)
 const debug = new Debug(scene, parent)
 
-let graine = Number(params.get('graine')) || 1798
+const auHasard = () => Math.floor(Math.random() * 1e5) + 1
+/** Une autre ville à chaque visite, sauf si l'adresse en désigne une. */
+let graine = Number(params.get('graine')) || auHasard()
 let monde: Monde
 let defile = !params.has('fixe') && !matchMedia('(prefers-reduced-motion: reduce)').matches
 const GALERIES: { id: Galeries; nom: string }[] = [{ id: 'aucune', nom: 'Aucune' }, { id: 'quelques', nom: 'Par endroits' }, { id: 'beaucoup', nom: 'Beaucoup' }]
@@ -80,7 +82,7 @@ const choixGaleries = choix(GALERIES, () => galeries, (id) => { galeries = id as
 const choixFoule = choix(FOULES, () => foule, (id) => { foule = id; reglerFoule(monde, trucs, Number(id)); noterAdresse() })
 const choixStyle = choix(STYLES, () => scene.style, (id) => { scene.style = id; noterAdresse() })
 const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
-  rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(Math.floor(Math.random() * 1e5) + 1) }),
+  rang('Graine', saisie, el('button', { type: 'button', textContent: 'Nouvelle ville', onclick: () => changer(auHasard()) }),
     bascule('Défilement', defile, (a) => { defile = a })),
   rang('Musique', ...musique.commandes),
   rang('Galeries', ...choixGaleries.boutons),
