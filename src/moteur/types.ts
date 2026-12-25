@@ -6,6 +6,8 @@ export const HAUTEUR = 300
 export const SOL = 250
 /** Hauteur des galeries au-dessus de la rue : un rez-de-chaussée et un étage. */
 export const GALERIE = 82
+/** La ville boucle : ce qui sort de l'écran à gauche de plus que cela réapparaît à droite. Rien de posé ne doit être plus large. */
+export const LARGEUR_MAX = 280
 
 export type Categorie = 'batiment' | 'habitant' | 'vehicule' | 'decor'
 
@@ -176,7 +178,7 @@ export interface Place {
   largeur: number
   /** Où l'exemplaire apparaît : permet d'adapter sa taille à la profondeur. */
   zone: Zone
-  /** Liaison : hauteur à franchir. */
+  /** Liaison : hauteur à franchir, un ou deux niveaux de GALERIE pixels. */
   hauteur: number
   /** Bâtiment surmonté d'une galerie : s'arrêter net à GALERIE pixels, sans toit. */
   socle: boolean
@@ -184,6 +186,10 @@ export interface Place {
   etagesMax: number
   /** Galerie : positions des piliers. */
   piliers: number[]
+  /** Galerie : bords où elle se prolonge par un autre tronçon. */
+  jonctions: { gauche: boolean; droite: boolean }
+  /** Galerie : nombre commun à tous les tronçons d'une même passerelle, pour qu'ils se ressemblent. */
+  serie: number
   /** Tendu : de combien l'accroche de droite est plus basse que celle de gauche (négatif si plus haute). */
   denivele: number
   /** Tendu : place libre sous l'accroche la plus basse, avant de gêner les vitrines. */

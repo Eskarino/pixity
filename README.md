@@ -166,7 +166,9 @@ Chaque moment déclare son `heure`. Il cède la place au suivant pendant les tro
 
 ## Les galeries
 
-Par endroits, une passerelle court devant les façades au niveau du 2e étage, avec ses propres boutiques. Le réglage « Galeries » en choisit la quantité. On y monte par les escaliers extérieurs, les tubes ascenseurs, ou les gouttières pour les chats.
+Par endroits, une passerelle court devant les façades au niveau du 2e étage, avec ses propres boutiques, et parfois une seconde au-dessus. Le réglage « Galeries » en choisit la quantité. Le relief est tiré au sort par `relief` (`src/moteur/generateur.ts`), mais ne monte ou ne descend que d'un niveau à la fois : rue, 1er, 2e, 1er, rue...
+
+Une passerelle est faite de tronçons, un par parcelle. `place.jonctions` dit de quel côté elle continue, et `place.serie` est commun à tous ses tronçons. Rien de posé ne doit dépasser `LARGEUR_MAX` (280 pixels) : la ville boucle, et un truc plus large disparaîtrait avant d'être sorti de l'écran. Une `liaison` reçoit dans `place.hauteur` un ou deux niveaux de `GALERIE` pixels à desservir. On y monte par les escaliers extérieurs, les tubes ascenseurs, ou les gouttières pour les chats.
 
 Un bâtiment peut servir de socle à une galerie, ou être posé dessus, s'il déclare `apparition.superposable: true`. Avec `planImmeuble(alea, place)`, c'est automatique. Sinon, il doit respecter `place.socle` (s'arrêter net à 82 pixels, sans toit, avec un chemin vers le haut) et `place.etagesMax`.
 

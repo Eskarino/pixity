@@ -1,8 +1,8 @@
-import { definirTruc, NEONS } from '@/kit'
+import { definirTruc, GALERIE, NEONS } from '@/kit'
 
 const KIOSQUE = 46
 
-/** Tube antigravité : monte de la rue à une galerie. N'apparaît que là où il y en a une. */
+/** Tube antigravité : monte de la rue aux galeries, en s'arrêtant à chaque niveau. N'apparaît que là où il y en a une. */
 export default definirTruc({
   id: 'tube-ascenseur',
   nom: 'Tube ascenseur',
@@ -10,10 +10,10 @@ export default definirTruc({
   etiquettes: ['liaison'],
   apparition: { ou: ['liaison'], frequence: 1 },
 
-  creer: (alea, place) => ({ l: place.largeur, h: place.hauteur + KIOSQUE, cx: Math.round(place.largeur / 2), neon: alea.choisir(NEONS), bancs: alea.chance(0.7) }),
+  creer: (alea, place) => ({ l: place.largeur, h: place.hauteur + KIOSQUE, niveaux: Array.from({ length: Math.round(place.hauteur / GALERIE) + 1 }, (_, i) => place.hauteur + KIOSQUE - i * GALERIE), cx: Math.round(place.largeur / 2), neon: alea.choisir(NEONS), bancs: alea.chance(0.7) }),
   taille: (moi) => ({ l: moi.l, h: moi.h }),
 
-  chemins: (moi) => [{ type: 'ascenseur', points: [[moi.cx, moi.h], [moi.cx, KIOSQUE]] }],
+  chemins: (moi) => [{ type: 'ascenseur', points: moi.niveaux.map((y) => [moi.cx, y] as [number, number]) }],
   offre: (moi) => [{ service: 'abri', x: moi.cx - 26, y: moi.h, places: 1 }, { service: 'abri', x: moi.cx + 26, y: KIOSQUE, places: 1 }],
 
   apparence: {
@@ -58,8 +58,7 @@ export default definirTruc({
           p.rect(x + 3, sol - 18, 6, 4, '#5cae72')
         }
       }
-      accueil(h)
-      accueil(KIOSQUE)
+      moi.niveaux.forEach(accueil)
       // Reflets de la vitre, devant les passagers
       p.devant(() => {
         p.rect(cx - 14, 14, 1, h - 14, '#a8d8f0')

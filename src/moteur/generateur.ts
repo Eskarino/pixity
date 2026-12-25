@@ -23,16 +23,36 @@ function concours(graine: number, cle: string, candidats: DefTruc[]): DefTruc | 
 export type Galeries = 'aucune' | 'quelques' | 'beaucoup'
 interface Parcelle { x: number; l: number }
 
-/** Choisit les suites de parcelles surmontées d'une galerie : [première, dernière]. */
-function troncons(graine: number, n: number, galeries: Galeries): [number, number][] {
-  if (galeries === 'aucune') return []
-  const alea = new Alea(graine, 'galeries'), partout = galeries === 'beaucoup'
-  const liste: [number, number][] = []
-  for (let i = alea.entier(0, partout ? 0 : 2); i < n - 1; ) {
-    const fin = Math.min(n - 1, i + alea.entier(partout ? 3 : 1, partout ? 5 : 3))
-    liste.push([i, fin])
-    i = fin + 1 + alea.entier(1, partout ? 1 : 4)
+/** Nombre d'étages qu'on peut avoir au-dessus d'une galerie du 1er, puis du 2e niveau : la ville tient dans l'image. */
+const ETAGES_MAX = [Infinity, 3, 2]
+
+/**
+ * Relief de la ville : pour chaque parcelle, combien de galeries superposées (0 à 2).
+ * On ne monte et ne descend que d'un niveau à la fois, y compris là où la ville boucle.
+ */
+export function relief(graine: number, n: number, galeries: Galeries): number[] {
+  if (galeries === 'aucune') return Array(n).fill(0)
+  const alea = new Alea(graine, 'relief'), partout = galeries === 'beaucoup'
+  const niveaux: number[] = []
+  for (let niveau = 0, avant = 0; niveaux.length < n; ) {
+    const [min, max] = niveau === 0 ? (partout ? [1, 1] : [2, 3]) : niveau === 2 ? (partout ? [2, 4] : [2, 3]) : avant === 0 ? [2, 3] : [1, 2]
+    for (let l = alea.entier(min!, max!); l > 0; l--) niveaux.push(niveau)
+    const suivant = niveau === 1 ? (alea.chance(partout ? 0.75 : 0.4) ? 2 : 0) : 1
+    avant = niveau
+    niveau = suivant
   }
+  // La ville commence au rez-de-chaussée : on y redescend à temps.
+  return niveaux.slice(0, n).map((v, i) => Math.min(v, n - i))
+}
+
+/** Suites de parcelles qui atteignent ce niveau : [première, dernière]. */
+function suites(niveaux: number[], niveau: number): [number, number][] {
+  const liste: [number, number][] = []
+  niveaux.forEach((v, i) => {
+    if (v < niveau) return
+    if (i && niveaux[i - 1]! >= niveau) liste.at(-1)![1] = i
+    else liste.push([i, i])
+  })
   return liste
 }
 
@@ -49,7 +69,7 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   }
   const m = new Monde(graine, x, ambiance)
 
-  // 2. Un bâtiment par parcelle, et un second par-dessus là où court une galerie.
+  // 2. Un bâtiment par parcelle, et d'autres par-dessus là où courent des galeries.
   const batiments = trucs.filter((t) => t.categorie === 'batiment' && t.apparition.ou.includes('rue'))
   const superposables = batiments.filter((t) => t.apparition.superposable)
   const compte = new Map<DefTruc, number>()
@@ -64,22 +84,33 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   }
   const passerelles = trucs.filter((t) => t.apparition.ou.includes('galerie'))
   const liaisons = trucs.filter((t) => t.apparition.ou.includes('liaison'))
-  const suites = passerelles.length && superposables.length ? troncons(graine, parcelles.length, galeries) : []
+  const niveaux = relief(graine, parcelles.length, passerelles.length && superposables.length ? galeries : 'aucune')
+  // Une longue galerie laisse une parcelle ouverte, où passe un ascenseur : au milieu du plateau le plus haut.
+  const ouvertes = new Set<number>()
+  if (liaisons.length) for (const [a, b] of suites(niveaux, 1)) {
+    const milieux = niveaux.map((_, i) => i).filter((i) => i > a && i < b && niveaux[i - 1] === niveaux[i] && niveaux[i + 1] === niveaux[i])
+    if (milieux.length) ouvertes.add(milieux.reduce((x, y) => (niveaux[y]! > niveaux[x]! ? y : x)))
+  }
   parcelles.forEach((p, i) => {
-    const suite = suites.find(([a, b]) => i >= a && i <= b)
-    if (!suite) return batir(`parcelle${i}`, p, batiments)
-    // Une longue galerie laisse une parcelle ouverte, où passe un ascenseur.
-    if (liaisons.length && suite[1] - suite[0] >= 2 && i === suite[0] + 1) {
-      m.ajouter(concours(graine, `liaison${i}`, liaisons)!, `parcelle${i}`, { x: p.x, largeur: p.l, hauteur: GALERIE, zone: 'liaison' })
+    const haut = niveaux[i]!
+    if (!haut) return batir(`parcelle${i}`, p, batiments)
+    if (ouvertes.has(i)) {
+      m.ajouter(concours(graine, `liaison${i}`, liaisons)!, `parcelle${i}`, { x: p.x, largeur: p.l, hauteur: haut * GALERIE, zone: 'liaison' })
       return
     }
-    batir(`parcelle${i}`, p, superposables, { socle: true })
-    batir(`galerie${i}`, p, superposables, { y: SOL - GALERIE, etagesMax: 3 })
+    for (let k = 0; k <= haut; k++)
+      batir(k ? `galerie${i}${k > 1 ? `-${k}` : ''}` : `parcelle${i}`, p, superposables, { y: SOL - k * GALERIE, ...(k < haut ? { socle: true } : { etagesMax: ETAGES_MAX[haut] }) })
   })
-  for (const [a, b] of suites) {
-    const debut = parcelles[a]!.x - 6, fin = parcelles[b]!.x + parcelles[b]!.l + 6
-    const piliers = [2, ...parcelles.slice(a + 1, b + 1).map((p) => p.x - debut - 6), fin - debut - 8]
-    m.ajouter(concours(graine, `passerelle${a}`, passerelles)!, `passerelle${a}`, { x: debut, largeur: fin - debut, hauteur: GALERIE, piliers, z: 5, zone: 'galerie' })
+  // Les passerelles, en un tronçon par parcelle : rien de plus large qu'un immeuble, sinon la boucle de la ville se voit.
+  for (const k of [1, 2]) for (const [a, b] of suites(niveaux, k)) {
+    const cle = `passerelle${k}-${a}`, t = concours(graine, cle, passerelles)!, serie = hacher(graine, cle)
+    for (let i = a; i <= b; i++) {
+      const p = parcelles[i]!, x = p.x - 6, largeur = (i < b ? parcelles[i + 1]!.x - 6 : p.x + p.l + 6) - x
+      m.ajouter(t, `${cle}-${i}`, {
+        x, y: SOL - (k - 1) * GALERIE, z: 5, zone: 'galerie', largeur, hauteur: GALERIE, serie,
+        piliers: [i > a ? 0 : 2, ...(i < b ? [] : [largeur - 8])], jonctions: { gauche: i > a, droite: i < b },
+      })
+    }
   }
 
   // 3. Les décors, posés là où il reste de la place.
@@ -178,7 +209,7 @@ function emplacement(m: Monde, zone: Zone, alea: Alea, l: number, altitude: [num
     ...m.offres.map((o) => ({ ...m.positionOffre(o), demi: 0, dy: 45 })),
     ...m.entites.filter((e) => e.fixe).flatMap((e) => (e.truc.chemins?.(e.moi) ?? []).filter((c) => c.type === 'escalier' || c.type === 'ascenseur')
       .flatMap((c) => c.points.map(([px, py]) => ({ x: e.x + px, y: e.y - e.taille.h + py, demi: 0, dy: 20 })))),
-    ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y, demi: e.taille.l / 2, dy: 20 })),
+    ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100 && !e.truc.apparition.ou.includes('galerie')).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y, demi: e.taille.l / 2, dy: 20 })),
   ]
   const libre = (x: number, y: number) => genes.every((g) => Math.abs(m.reseau.ecart(x + l / 2, g.x)) >= l / 2 + g.demi + 7 || Math.abs(g.y - y) > g.dy)
   const batiments = m.entites.filter((e) => e.truc.categorie === 'batiment')

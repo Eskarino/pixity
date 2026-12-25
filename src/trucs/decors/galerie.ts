@@ -1,8 +1,10 @@
 import { definirTruc } from '@/kit'
 
+const COULEURS = ['#4de8ff', '#ff5ce1', '#ffb03a', '#5cff9d']
+
 const PASSAGE = 13 // profondeur où l'on marche
 
-/** Passerelle devant les façades : le sol d'une seconde rue, au-dessus des boutiques. */
+/** Tronçon de passerelle devant une façade : le sol d'une seconde (ou troisième) rue, au-dessus des boutiques. */
 export default definirTruc({
   id: 'galerie',
   nom: 'Galerie',
@@ -14,18 +16,21 @@ export default definirTruc({
     l: place.largeur,
     h: place.hauteur,
     piliers: place.piliers,
-    neon: alea.choisir(['#4de8ff', '#ff5ce1', '#ffb03a', '#5cff9d']),
+    neon: COULEURS[place.serie % COULEURS.length]!,
+    // Là où un autre tronçon prend la suite, rien ne marque le bord.
+    g: place.jonctions.gauche ? 0 : 2,
+    d: place.largeur - (place.jonctions.droite ? 0 : 2),
     bacs: Array.from({ length: Math.floor(place.largeur / 60) }, (_, i) => Math.round(20 + i * 60 + alea.entre(0, 30))).filter(() => alea.chance(0.5)),
   }),
   taille: (moi) => ({ l: moi.l, h: moi.h }),
 
-  chemins: (moi) => [{ type: 'trottoir', profondeur: PASSAGE - 2, points: [[2, 0], [moi.l - 2, 0]] }],
+  chemins: (moi) => [{ type: 'trottoir', profondeur: PASSAGE - 2, points: [[moi.g, 0], [moi.d, 0]] }],
 
   eclaire: (moi) => Array.from({ length: Math.floor(moi.l / 72) }, (_, i) => ({ x: 36 + i * 72, y: moi.h, rayon: 50, couleur: '#ffd98a', force: 0.3 })),
 
   apparence: {
     dessiner(p, moi) {
-      const { l, h } = moi, dessous = PASSAGE + 6
+      const { l, h, g, d } = moi, dessous = PASSAGE + 6
       // Ombre portée sur les boutiques du bas
       ;[0.4, 0.25, 0.12].forEach((a, i) => p.rect(0, dessous + i * 3, l, 3, `rgba(12,6,40,${a})`))
       // Piliers
@@ -45,7 +50,7 @@ export default definirTruc({
       p.rect(0, PASSAGE - 1, l, 1, '#b8bcda')
       p.rect(0, PASSAGE, l, 6, '#4e4c70')
       p.rect(0, PASSAGE + 5, l, 1, '#2e2a4c')
-      p.brille(2, PASSAGE + 2, l - 4, 1, moi.neon)
+      p.brille(g, PASSAGE + 2, d - g, 1, moi.neon)
       for (let x = 24; x < l; x += 72) p.halo(x, PASSAGE + 2, 26, moi.neon, 0.14)
       // Spots sous la passerelle
       for (let x = 18; x < l - 10; x += 36) {
@@ -55,9 +60,9 @@ export default definirTruc({
       p.devant(() => {
         // Garde-corps vitré
         const y = PASSAGE - 11
-        p.rect(1, y + 2, l - 2, 9, '#a8d8f026')
+        p.rect(g, y + 2, d - g, 9, '#a8d8f026')
         for (let x = 1; x < l; x += 12) p.rect(x, y, 1, 11, '#8a88b2')
-        p.rect(l - 2, y, 1, 11, '#8a88b2')
+        if (d < l) p.rect(l - 2, y, 1, 11, '#8a88b2')
         p.rect(0, y, l, 1, '#d8d6ee')
         p.rect(0, y + 1, l, 1, '#77739c')
         for (const x of moi.bacs) if (x < l - 18) {

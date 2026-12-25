@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Ambiance, courseSoleil } from '@/moteur/ambiance'
-import { genererVille, reglerFoule } from '@/moteur/generateur'
+import { genererVille, reglerFoule, relief } from '@/moteur/generateur'
 import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS, verifierTruc } from '@/moteur/registre'
-import { definirTruc, GALERIE, SOL, type ApparenceDessinee, type DefTruc } from '@/moteur/types'
+import { definirTruc, GALERIE, LARGEUR_MAX, SOL, type ApparenceDessinee, type DefTruc } from '@/moteur/types'
 
 let trucs: DefTruc[]
 beforeAll(async () => {
@@ -240,9 +240,43 @@ describe('galeries', () => {
       for (const e of bats(m, SOL)) if (!socles.includes(e)) expect(simple).toContain(JSON.stringify([e.x, e.truc.id, e.moi]))
     }
   })
+  it('montent et descendent d’un seul niveau à la fois, même là où la ville boucle', () => {
+    for (const galeries of ['quelques', 'beaucoup'] as const) {
+      let doubles = 0
+      for (let graine = 1; graine <= 300; graine++) {
+        const r = relief(graine, 14, galeries)
+        expect(r.length).toBe(14)
+        r.forEach((v, i) => expect(Math.abs(v - r[(i + 1) % 14]!)).toBeLessThanOrEqual(1))
+        expect(r).toContain(0)
+        expect(r).toContain(1)
+        if (r.includes(2)) doubles++
+      }
+      expect(doubles).toBeGreaterThan(100)
+    }
+    expect(new Set(relief(1, 14, 'aucune'))).toEqual(new Set([0]))
+  })
+  it('rien de posé n’est assez large pour disparaître avant d’être sorti de l’écran', () => {
+    for (const graine of [1, 7, 42, 1798]) {
+      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), 'beaucoup')
+      for (const e of m.entites) if (e.fixe) expect(e.taille.l).toBeLessThanOrEqual(LARGEUR_MAX)
+    }
+  })
+  it('sur deux niveaux, on monte jusqu’en haut, et les boutiques y ont des clients', () => {
+    const m = genererVille(3, trucs, new Ambiance(MOMENTS, METEOS), 'beaucoup'), sommet = SOL - 2 * GALERIE
+    const clients = new Set(), montes = new Set(), enRue = new Set(m.entites.filter((e) => e.truc.id === 'passant' && e.y >= SOL))
+    passer(m, 240, () => {
+      for (const e of m.entites) {
+        if (e.truc.id !== 'passant' || !e.lieu) continue
+        if (e.utilise && e.cible!.proprio.y === sommet) clients.add(e)
+        if (enRue.has(e) && m.reseau.aretes[e.lieu.arete]!.type === 'trottoir' && Math.abs(m.reseau.position(e.lieu).y - sommet) < 1) montes.add(e)
+      }
+    })
+    expect(clients.size).toBeGreaterThan(1)
+    expect(montes.size).toBeGreaterThan(0)
+  })
   it('sont accessibles depuis la rue, et fréquentées', () => {
-    for (const graine of [3, 21]) {
-      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), 'quelques')
+    for (const [graine, galeries] of [[3, 'quelques'], [21, 'beaucoup']] as const) {
+      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), galeries)
       const passant = trucs.find((t) => t.id === 'passant')!, types = (passant.deplacement as unknown as { emprunte: never[] }).emprunte
       const trajets = m.reseau.explorer(m.reseau.plusProche(0, SOL, ['trottoir'])!, types)
       m.reseau.aretes.forEach((a, arete) => { if (a.profondeur) expect(trajets.coutVers({ arete, d: 0 })).toBeLessThan(Infinity) })

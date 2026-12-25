@@ -3,7 +3,7 @@ import { BANDES_CIEL, melangerRvb, rvb, versNombre, type Rvb } from '@/moteur/am
 import type { Entite } from '@/moteur/entite'
 import { Alea } from '@/moteur/hasard'
 import { PARALLAXE, type Monde } from '@/moteur/monde'
-import { HAUTEUR, SOL, type PlanVille } from '@/moteur/types'
+import { HAUTEUR, LARGEUR_MAX, SOL, type PlanVille } from '@/moteur/types'
 import * as decor from './decor'
 import { megalopole, SURPLUS_MEGA, trafic, type ReglageMega } from './megalopole'
 import { textureHalo } from './textures'
@@ -99,7 +99,7 @@ export class Scene {
   /** Vue la plus reculée, sans dépasser la longueur de la ville. */
   get vueMax() {
     const { clientWidth: l, clientHeight: h } = this.parent
-    const longueur = ((this.monde?.largeur ?? 1650) - 290) * (h / Math.max(1, l))
+    const longueur = ((this.monde?.largeur ?? 1650) - LARGEUR_MAX - 10) * (h / Math.max(1, l))
     return Math.max(VUE_MIN, Math.floor(Math.min(VUE_MAX, longueur)))
   }
 
@@ -293,13 +293,14 @@ export class Scene {
   /** Position à l'écran d'un x du monde, en tenant compte de la boucle. */
   versEcran(x: number, plan: PlanVille = 'rue'): number {
     const L = this.monde.largeur, s = this.monde.reseau.boucler(x - this.camera * PARALLAXE[plan].x)
-    return s > L - 280 ? s - L : s
+    return s > L - LARGEUR_MAX ? s - L : s
   }
 
   versEcranY(y: number, plan: PlanVille = 'rue'): number {
     return y + this.hauteur - HAUTEUR + Math.round(this.cameraY * PARALLAXE[plan].y)
   }
-  get hautMax() { return Math.max(0, this.vueNormale - this.hauteur) }
+  /** Jusqu'où lever la caméra : assez pour voir le haut des galeries, même sur un écran bas. */
+  get hautMax() { return Math.max(0, Math.max(this.vueNormale, VUE) - this.hauteur) }
 
   dessiner(dt: number) {
     this.rue.y = this.versEcranY(0)

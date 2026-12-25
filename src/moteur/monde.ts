@@ -32,7 +32,7 @@ export class Monde {
   /** `cle` identifie le tirage : elle garantit que deux trucs différents ne s'influencent pas. */
   ajouter(truc: DefTruc, cle: string, r: Reglage): Entite {
     const alea = new Alea(this.graine, truc.id, cle)
-    const moi = truc.creer?.(alea, { largeur: r.largeur ?? 100, hauteur: r.hauteur ?? GALERIE, socle: r.socle ?? false, etagesMax: r.etagesMax ?? 4, piliers: r.piliers ?? [], denivele: r.denivele ?? 0, degagement: r.degagement ?? 60, zone: r.zone ?? truc.apparition.ou[0]! }) ?? {}
+    const moi = truc.creer?.(alea, { largeur: r.largeur ?? 100, hauteur: r.hauteur ?? GALERIE, socle: r.socle ?? false, etagesMax: r.etagesMax ?? 4, piliers: r.piliers ?? [], jonctions: r.jonctions ?? { gauche: false, droite: false }, serie: r.serie ?? 0, denivele: r.denivele ?? 0, degagement: r.degagement ?? 60, zone: r.zone ?? truc.apparition.ou[0]! }) ?? {}
     const taille = typeof truc.taille === 'function' ? truc.taille(moi) : truc.taille
     const fixe = !truc.deplacement
     const v = truc.deplacement?.vitesse, vitesse = typeof v === 'function' ? v(moi) : v
