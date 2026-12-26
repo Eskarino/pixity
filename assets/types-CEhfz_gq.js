@@ -1,0 +1,1 @@
+var e=[`trottoir`,`escalier`,`balcon`,`toit`,`facade`,`auvent`,`ascenseur`,`saut`],t=[`rue`,`galerie`,`liaison`,`toit-libre`,`ciel`,`ciel-moyen`,`ciel-lointain`,`aerien`,...e];function n(e){return e}var r=e=>e,i=e=>e;export{n as a,r as i,t as n,i as r,e as t};
