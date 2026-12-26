@@ -50,8 +50,6 @@ export interface Contexte {
   vent: number
   orage: number
   mouille: number
-  /** 1 quand on entend la musique du site */
-  musique: number
   /** 1 tant qu'un truc qui déclare `fete` est là */
   fete: number
 }

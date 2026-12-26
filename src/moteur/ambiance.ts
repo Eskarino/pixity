@@ -95,8 +95,7 @@ export class Ambiance {
   /** Intensité de l'éclair en cours, et numéro du dernier éclair */
   eclair = 0
   numeroEclair = 0
-  /** Dits de l'extérieur : la page sait si la musique joue, le monde sait s'il y a fête. */
-  musique = false
+  /** Dit par le monde, qui sait s'il y a fête. */
   fete = false
 
   constructor(readonly moments: DefMoment[], readonly meteos: DefMeteo[], moment = 'nuit', meteo = 'beau') {
@@ -179,7 +178,7 @@ export class Ambiance {
     return {
       moment: this.moment.id, meteo: this.meteo.id, heure: this.heure, nuit: this.lumiere.lumieres,
       pluie: t.pluie, brume: t.brume, vent: t.vent, orage: Math.min(1, t.eclairs / 10), mouille: this.mouille,
-      musique: Number(this.musique), fete: Number(this.fete),
+      fete: Number(this.fete),
     }
   }
 }

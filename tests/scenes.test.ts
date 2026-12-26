@@ -63,23 +63,17 @@ it('certains fument en regardant la vue, jamais les autres', () => {
   expect(fument / regardent).toBeLessThan(0.4)
 }, 60000)
 
-it('le musicien ne joue, et n’attire du monde, que si la musique est allumée', () => {
+it('le musicien joue toujours, et des passants s’arrêtent pour l’écouter', () => {
   let avec = 0
   for (let graine = 1; graine <= 8; graine++) for (const g of ['aucune', 'beaucoup'] as const) avec += Number(des(ville(graine, g), 'musicien').length > 0)
   expect(avec).toBeGreaterThan(12)
-  const m = ville(42), musiciens = des(m, 'musicien'), publicDe = () => m.entites.filter((e) => e.utilise && e.cible!.def.service === 'spectacle').length
-  passer(m, 60)
-  for (const e of musiciens) expect(e.pose).toBe('debout')
-  expect(publicDe()).toBe(0)
-  m.ambiance.musique = true
-  let max = 0, somme = 0
-  passer(m, 120, () => { max = Math.max(max, publicDe()); somme += publicDe() })
-  for (const e of musiciens) expect(e.pose).toBe('gratter')
+  const m = ville(42)
+  let max = 0
+  passer(m, 120, () => {
+    max = Math.max(max, m.entites.filter((e) => e.utilise && e.cible!.def.service === 'spectacle').length)
+    for (const e of des(m, 'musicien')) if (e.pose !== 'gratter') throw new Error('il ne joue plus')
+  })
   expect(max).toBeGreaterThan(1)
-  m.ambiance.musique = false
-  passer(m, 5)
-  expect(publicDe()).toBe(0)
-  for (const e of musiciens) expect(e.pose).toBe('debout')
 }, 60000)
 
 it('le métro roule droit, sur sa voie, et fait le tour de la ville', () => {
