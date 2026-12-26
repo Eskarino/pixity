@@ -1,4 +1,4 @@
-import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, toitLibreImmeuble, type Offre } from '@/kit'
+import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, toitLibreImmeuble, TRINQUER, type Offre } from '@/kit'
 
 export default definirTruc({
   id: 'bar',
@@ -21,7 +21,7 @@ export default definirTruc({
 
   offre: (moi) => [
     ...offresImmeuble(moi),
-    ...moi.sieges.map((x): Offre => ({ service: 'verre', x, y: moi.h, pour: ['humain'], pose: 'assis' })),
+    ...moi.sieges.map((x): Offre => ({ service: 'verre', x, y: moi.h, pour: ['humain'], pose: 'assis', geste: TRINQUER })),
   ],
   chemins: cheminsImmeuble,
   accroches: accrochesImmeuble,

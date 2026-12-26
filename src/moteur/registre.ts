@@ -21,9 +21,9 @@ export function verifierTruc(t: DefTruc | undefined): string[] {
   for (const z of t.apparition?.ou ?? []) if (!ZONES.includes(z)) e.push(`zone inconnue « ${z} » (possibles : ${ZONES.join(', ')})`)
   const d = t.deplacement
   if (d?.mode === 'chemins') for (const c of d.emprunte) if (!TYPES_CHEMIN.includes(c)) e.push(`chemin inconnu « ${c} »`)
-  const auCiel = t.apparition?.ou?.some((z) => z.startsWith('ciel'))
+  const auCiel = t.apparition?.ou?.some((z) => z.startsWith('ciel') || z === 'voie' || z === 'horizon')
   if (auCiel && d?.mode !== 'vol') e.push("un truc du ciel doit avoir deplacement: { mode: 'vol', ... }")
-  if (d?.mode === 'vol' && !auCiel) e.push("un truc qui vole doit apparaître dans 'ciel' ou 'ciel-lointain'")
+  if (d?.mode === 'vol' && !auCiel) e.push("un truc qui vole doit apparaître dans 'ciel', 'ciel-lointain', 'voie' ou 'horizon'")
   const c = t.comportement
   if (d && !c) e.push('il a un déplacement mais pas de comportement')
   if (c) {

@@ -120,7 +120,7 @@ boucle((dt) => {
   if (suivre && truc.deplacement && !glisse()) {
     const voulu = sujet.x - scene.largeur / 2
     if (sujet.plan === 'rue') scene.camera += monde.reseau.ecart(scene.camera, voulu) * Math.min(1, dt * 3)
-    else scene.camera = voulu / PARALLAXE[sujet.plan].x
+    else if (sujet.plan !== 'horizon') scene.camera = voulu / PARALLAXE[sujet.plan].x
   }
   const texte = `${libelle(sujet)} · pose ${sujet.pose}`
   if (texte !== texteVu) etatVivant.textContent = texteVu = texte

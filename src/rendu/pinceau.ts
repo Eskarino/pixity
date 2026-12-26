@@ -4,6 +4,9 @@ import { connaitTexte, ecrirePixels, largeurPixels } from './police'
 
 export interface Halo { x: number; y: number; r: number; couleur: string; force: number }
 
+/** Fusée de feu d'artifice : elle monte, éclate en (x, y) sur un rayon r, retombe, et recommence toutes les `periode` secondes. */
+export interface Gerbe { x: number; y: number; r: number; couleurs: string[]; periode: number }
+
 /** Comment une pièce s'anime : néon stable, néon défectueux, fenêtre qui s'allume et s'éteint. */
 export type Vie = 'fixe' | 'neon' | 'casse' | 'fenetre'
 export interface OptionsPiece {
@@ -16,7 +19,7 @@ export interface Piece extends Required<OptionsPiece> { vues: Calque[]; halos: H
 /** couleurs = éclairées par le moment de la journée ; lumiere = brille par elle-même. */
 export interface Calque { couleurs: HTMLCanvasElement; lumiere: HTMLCanvasElement | null }
 /** (x, y) : où poser l'image par rapport au coin du truc, une fois les bords vides coupés. */
-export interface Plan extends Calque { x: number; y: number; pieces: Piece[]; halos: Halo[] }
+export interface Plan extends Calque { x: number; y: number; pieces: Piece[]; halos: Halo[]; gerbes: Gerbe[] }
 export interface Dessin { fond: Plan; devant: Plan | null; vapeurs: { x: number; y: number }[] }
 
 export interface OptionsTexte { taille?: number; vertical?: boolean; brille?: boolean }
@@ -79,6 +82,7 @@ class PlanDessin {
   private lumG: CanvasRenderingContext2D | null = null
   pieces: Piece[] = []
   halos: Halo[] = []
+  gerbes: Gerbe[] = []
   private bords: Bords = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }
   constructor(private l: number, private h: number, private marge: number) {
     this.c = toile(l + 2 * marge, h + 2 * marge)
@@ -109,14 +113,14 @@ class PlanDessin {
   finir(): Plan {
     const { marge: m, bords: b } = this
     // Une pièce n'a pas de marge : rien à couper.
-    if (!m) return { x: 0, y: 0, couleurs: this.c, lumiere: this.lum, pieces: this.pieces, halos: this.halos }
+    if (!m) return { x: 0, y: 0, couleurs: this.c, lumiere: this.lum, pieces: this.pieces, halos: this.halos, gerbes: this.gerbes }
     const z = cadrer({ x1: b.x1 + m, y1: b.y1 + m, x2: b.x2 + m, y2: b.y2 + m }, this.c.width, this.c.height)
     const couper = (c: HTMLCanvasElement) => {
       const n = toile(z.l, z.h)
       n.getContext('2d')!.drawImage(c, -z.x, -z.y)
       return n
     }
-    return { x: z.x - m, y: z.y - m, couleurs: couper(this.c), lumiere: this.lum && couper(this.lum), pieces: this.pieces, halos: this.halos }
+    return { x: z.x - m, y: z.y - m, couleurs: couper(this.c), lumiere: this.lum && couper(this.lum), pieces: this.pieces, halos: this.halos, gerbes: this.gerbes }
   }
 }
 
@@ -193,6 +197,10 @@ export class Pinceau {
   /** Lueur douce autour d'une lampe. */
   halo(x: number, y: number, r: number, couleur: string, force = 0.3) {
     this.plan.halos.push({ x, y, r, couleur, force })
+  }
+  /** Feu d'artifice : chaque départ prend une couleur au hasard dans la liste. */
+  gerbe(x: number, y: number, r: number, couleurs: string[], periode: number) {
+    this.plan.gerbes.push({ x, y, r, couleurs, periode })
   }
   /** Élément animé, posé par-dessus le dessin. Dans `dessiner`, (0,0) est le coin de la pièce. */
   piece(o: OptionsPiece, dessiner: (p: Pinceau, image: number) => void) {

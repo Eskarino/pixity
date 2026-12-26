@@ -8,6 +8,8 @@ export const SOL = 250
 export const GALERIE = 82
 /** La ville boucle : ce qui sort de l'écran à gauche de plus que cela réapparaît à droite. Rien de posé ne doit être plus large. */
 export const LARGEUR_MAX = 280
+/** Hauteur de la voie aérienne qui traverse le quartier du fond (dessus du rail). */
+export const VOIE = 80
 
 export type Categorie = 'batiment' | 'habitant' | 'vehicule' | 'decor'
 
@@ -20,15 +22,17 @@ export type TypeChemin = (typeof TYPES_CHEMIN)[number]
  * - rue : une parcelle (bâtiments)
  * - trottoir, escalier, balcon, toit... : sur ce type de chemin
  * - ciel : au-dessus de la rue ; ciel-moyen : juste derrière ; ciel-lointain : entre deux rangées d'immeubles du fond
+ * - voie : sur le rail aérien, dans le quartier du fond
+ * - horizon : si loin qu'il ne défile pas ; on le voit de partout
  * - galerie : la passerelle elle-même, devant les façades
  * - liaison : parcelle libre qui relie la rue à une galerie
  * - toit-libre : seul sur le toit d'un bâtiment, qui lui laisse la place et l'accès
  * - aerien : suspendu devant les façades (câbles, lanternes)
  */
-export const ZONES = ['rue', 'galerie', 'liaison', 'toit-libre', 'ciel', 'ciel-moyen', 'ciel-lointain', 'aerien', ...TYPES_CHEMIN] as const
+export const ZONES = ['rue', 'galerie', 'liaison', 'toit-libre', 'ciel', 'ciel-moyen', 'ciel-lointain', 'voie', 'horizon', 'aerien', ...TYPES_CHEMIN] as const
 export type Zone = (typeof ZONES)[number]
 /** Profondeur à laquelle vit un truc : la rue, ou un plan du ciel derrière elle. */
-export type PlanVille = 'rue' | 'ciel-moyen' | 'ciel-lointain'
+export type PlanVille = 'rue' | 'ciel-moyen' | 'ciel-lointain' | 'horizon'
 
 export type Intervalle = [min: number, max: number]
 export interface Taille { l: number; h: number }
@@ -46,6 +50,10 @@ export interface Contexte {
   vent: number
   orage: number
   mouille: number
+  /** 1 quand on entend la musique du site */
+  musique: number
+  /** 1 tant qu'un truc qui déclare `fete` est là */
+  fete: number
 }
 
 export interface Apparition {
@@ -63,12 +71,18 @@ export interface Apparition {
   altitude?: Intervalle
   /** Aérien : tendu entre les `accroches` de deux bâtiments, distants de tant de pixels. Remplace `altitude`. */
   tendu?: Intervalle
-  /** Trottoir : distance à la façade, en pixels (0 à 40). */
+  /** Trottoir : distance à la façade, en pixels (0 à 40). À partir de 25, c'est le bord de la chaussée : il ne gêne plus les boutiques. */
   profondeur?: Intervalle
+  /** Trottoir : distance minimale entre deux exemplaires, pour ne pas les voir côte à côte. */
+  ecart?: number
   /** Trottoir : un exemplaire tous les tant de pixels, à intervalles réguliers. Remplace `frequence`. */
   espacement?: number
   /** Visiteur de passage : surgit de temps en temps (secondes entre deux) au lieu d'être là au départ. */
   toutesLes?: Intervalle
+  /** Visiteur de passage : n'arrive que dans ces conditions. */
+  quand?(c: Contexte): boolean
+  /** Arrive avec quelqu'un qui porte cette étiquette, et le suit partout. Il l'attend dehors, sans prendre de place. */
+  avec?: string
 }
 
 /** Ce que l'on regarde en ce moment : à dessiner. */
@@ -82,7 +96,12 @@ export interface Vue {
 }
 
 export interface Style { id: string; nom: string }
-export interface Pose { images?: number; ips?: number }
+export interface Pose {
+  images?: number
+  ips?: number
+  /** Pose réservée à certains exemplaires : les autres en prennent une autre. */
+  si?(moi: any): boolean
+}
 
 export interface ApparenceDessinee<D> {
   dessiner(p: Pinceau, moi: D, vue: Vue): void
@@ -111,10 +130,26 @@ export interface Offre {
   etiquettes?: string[]
   /** Réservé à ceux qui ont une de ces étiquettes. */
   pour?: string[]
-  /** Pose conseillée à celui qui l'utilise. */
-  pose?: string
+  /** Pose conseillée à celui qui l'utilise, ou poids de chaque pose possible : { debout: 3, fumer: 1 }. */
+  pose?: Suite
+  /** Côté vers lequel on se tourne : -1 à gauche, 1 à droite. */
+  vers?: 1 | -1
+  /** Offre valable dans ces conditions seulement. */
+  quand?(c: Contexte): boolean
+  /** Au-dessus de 1, on accepte de venir de plus loin. */
+  attrait?: number
+  /** Deux voisins qui en profitent font parfois ce geste l'un vers l'autre. */
+  geste?: Geste
   /** Celui qui l'utilise disparaît à l'intérieur (porte). */
   cache?: boolean
+}
+
+export interface Geste {
+  pose: string
+  /** Durée du geste, en secondes */
+  duree: number
+  /** Temps moyen entre deux gestes, quand deux voisins sont là */
+  toutesLes: number
 }
 
 /** Lumière jetée sur les passants la nuit. (x, y) : centre de la zone éclairée, au sol. */
@@ -171,6 +206,8 @@ export interface Reaction {
   vitesse?: number
   /** Interrompt l'état en cours pour passer à celui-ci. */
   etat?: string
+  /** Laisse tranquille celui qui est déjà en train d'utiliser une offre, ou en chemin pour. */
+  saufOccupe?: boolean
 }
 
 export type Deplacement =
@@ -223,6 +260,10 @@ export interface DefTruc<D = any> {
   deplacement?: Deplacement
   comportement?: Comportement
   reactions?: Reaction[]
+  /** Tant qu'il est là, `contexte.fete` vaut 1 : chacun y réagit à sa façon. */
+  fete?: boolean
+  /** Avec `apparition.avec` : lien tendu jusqu'à la main de son maître, depuis ce point de son dessin. */
+  laisse?: { x: number; y: number; couleur: string }
   /** Chance d'arriver accompagné (0 à 1) : les deux ont les mêmes envies et ne se quittent pas. */
   enDuo?: number
   /** S'arrête discuter quand il croise une connaissance. Prend la pose « parler » s'il en a une. */

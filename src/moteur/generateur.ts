@@ -136,10 +136,12 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
 
   // 4. Ceux qui bougent.
   for (const t of trucs) {
-    if (!t.deplacement) continue
+    if (!t.deplacement || t.apparition.avec) continue
     if (t.apparition.toutesLes) m.attendreVisiteur(t)
     else m.peupler(t, nombre(m, t, foule), String)
   }
+  // Ceux qui suivent quelqu'un arrivent en dernier : il faut quelqu'un à suivre.
+  for (const t of trucs) if (t.deplacement && t.apparition.avec) m.attacher(t, nombre(m, t), String)
   // La ville a déjà vécu un peu quand on la découvre.
   for (let i = 0; i < 20 / PAS; i++) m.pas()
   return m
@@ -155,6 +157,11 @@ export function reglerFoule(m: Monde, trucs: DefTruc[], foule: number) {
     const la = m.entites.filter((e) => e.truc === t && !e.partant), voulu = nombre(m, t, foule)
     for (const e of la.slice(voulu)) m.forcerEtat(e, 'partir')
     for (const e of m.peupler(t, voulu - la.length, (i) => `foule${i}-${m.temps}`)) e.opacite = 0
+  }
+  // Certains ont perdu leur maître : d'autres prennent la relève.
+  for (const t of trucs) if (t.deplacement && t.apparition.avec) {
+    const la = m.entites.filter((e) => e.truc === t && !e.partant).length
+    m.attacher(t, nombre(m, t) - la, (i) => `foule${i}-${m.temps}`)
   }
 }
 const humain = (t: DefTruc) => !!t.etiquettes?.includes('humain')
@@ -182,8 +189,9 @@ function poserDecors(m: Monde, t: DefTruc) {
   for (let i = 0, n = nombre(m, t); i < n; i++) {
     const zone = alea.choisir(zones)
     let l = largeur ? alea.entier(...largeur) : typeof t.taille === 'object' ? t.taille.l : 16
-    let place = emplacement(m, zone, alea, l, altitude, profondeur)
-    if (!place && largeur) place = emplacement(m, zone, alea, l = largeur[0], altitude, profondeur) // plus petit, il tiendra peut-être
+    const loin = m.entites.filter((e) => e.truc === t).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y, demi: t.apparition.ecart ?? 0, dy: 99 }))
+    let place = emplacement(m, zone, alea, l, altitude, profondeur, loin)
+    if (!place && largeur) place = emplacement(m, zone, alea, l = largeur[0], altitude, profondeur, loin) // plus petit, il tiendra peut-être
     if (!place) continue
     const e = m.ajouter(t, String(i), { ...place, largeur: largeur && l })
     if (zone === 'aerien') e.y += e.taille.h // altitude = haut du truc
@@ -219,11 +227,14 @@ function tendre(m: Monde, t: DefTruc, alea: Alea) {
 }
 
 /** Une place libre, large de `l` pixels. */
-function emplacement(m: Monde, zone: Zone, alea: Alea, l: number, altitude: [number, number] = [90, 150], profondeur: [number, number] = [2, 6]) {
+function emplacement(m: Monde, zone: Zone, alea: Alea, l: number, altitude: [number, number] = [90, 150], profondeur: [number, number] = [2, 6], loin: { x: number; y: number; demi: number; dy: number }[] = []) {
   if (zone === 'aerien') return { x: alea.entre(0, m.largeur), y: Math.round(alea.entre(...altitude)), z: 100, zone }
   // Pas devant une offre (porte, siège), ni au pied d'un escalier ou d'un ascenseur, ni sur un autre décor.
+  // Au bord de la chaussée, on ne gêne plus les façades : tout le monde passe derrière.
+  const auBord = zone === 'trottoir' && profondeur[0] >= 25
   const genes = [
-    ...m.offres.map((o) => ({ ...m.positionOffre(o), demi: 0, dy: 45 })),
+    ...loin,
+    ...m.offres.map((o) => ({ ...m.positionOffre(o), demi: 0, dy: auBord ? 12 : 45 })),
     ...m.entites.filter((e) => e.fixe).flatMap((e) => (e.truc.chemins?.(e.moi) ?? []).filter((c) => c.type === 'escalier' || c.type === 'ascenseur')
       .flatMap((c) => c.points.map(([px, py]) => ({ x: e.x + px, y: e.y - e.taille.h + py, demi: 0, dy: 20 })))),
     ...m.entites.filter((e) => e.truc.categorie === 'decor' && e.z < 100 && !e.truc.apparition.ou.includes('galerie')).map((e) => ({ x: e.x + e.taille.l / 2, y: e.y, demi: e.taille.l / 2, dy: 20 })),

@@ -1,4 +1,4 @@
-import { definirTruc, dessinerPersonne, STYLES_PERSONNE, tirerPersonne } from '@/kit'
+import { definirTruc, dessinerPersonne, POSES_PERSONNE, STYLES_PERSONNE, tirerPersonne } from '@/kit'
 
 export default definirTruc({
   id: 'passant',
@@ -19,13 +19,14 @@ export default definirTruc({
     repos: 'logement',
     reverie: { service: 'point-de-vue', rayon: 900 },
     abri: { service: 'abri', rayon: 250 },
+    ecoute: { service: 'spectacle', rayon: 260 },
   },
 
   deplacement: { mode: 'chemins', vitesse: [9, 20], emprunte: ['trottoir', 'escalier', 'toit', 'ascenseur'] },
   comportement: {
     depart: 'flaner',
     etats: {
-      flaner: { action: 'marcher', duree: [10, 35], puis: { flaner: 3, observer: 3, manger: 2.5, jouer: 1.5, acheter: 3.5, boire: 1.5, rentrer: 1.5, rever: 1.5 } },
+      flaner: { action: 'marcher', duree: [10, 35], puis: { flaner: 3, observer: 3, manger: 2.5, jouer: 1.5, acheter: 3.5, boire: 1.5, rentrer: 1.5, rever: 1.5, ecouter: 2.5 } },
       observer: { action: 'attendre', duree: [2, 6], puis: 'flaner' },
       manger: { action: 'utiliser', besoin: 'faim', duree: [15, 40], puis: 'flaner' },
       jouer: { action: 'utiliser', besoin: 'amusement', duree: [12, 35], puis: 'flaner' },
@@ -33,6 +34,8 @@ export default definirTruc({
       boire: { action: 'utiliser', besoin: 'soif', duree: [15, 40], puis: 'flaner' },
       rentrer: { action: 'utiliser', besoin: 'repos', duree: [15, 45], puis: 'flaner' },
       rever: { action: 'utiliser', besoin: 'reverie', duree: [12, 30], puis: 'flaner' },
+      ecouter: { action: 'utiliser', besoin: 'ecoute', duree: [14, 40], puis: 'flaner' },
+      admirer: { action: 'attendre', pose: 'admirer', duree: [9, 22], puis: 'flaner' },
       abriter: { action: 'utiliser', besoin: 'abri', duree: [15, 40], puis: { flaner: 1, rentrer: 2 } },
     },
   },
@@ -42,11 +45,12 @@ export default definirTruc({
     { quand: (c) => c.pluie > 0.2, probabilite: 0.6, marque: 'parapluie' },
     { quand: (c) => c.pluie > 0.2, saufSi: 'parapluie', vitesse: 2.1 },
     { quand: (c) => c.pluie > 0.2, saufSi: 'parapluie', probabilite: 0.4, etat: 'abriter' },
+    { quand: (c) => c.fete > 0, probabilite: 0.75, etat: 'admirer', saufOccupe: true },
   ],
 
   apparence: {
     styles: STYLES_PERSONNE,
-    poses: { debout: {}, marcher: { images: 4, ips: 6 }, courir: { images: 4, ips: 7 }, assis: { images: 2, ips: 1.5 }, jouer: { images: 2, ips: 5 }, dos: { images: 4, ips: 0.9 }, parler: { images: 8, ips: 2 } },
+    poses: POSES_PERSONNE,
     dessiner: dessinerPersonne,
   },
 })

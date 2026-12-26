@@ -46,6 +46,11 @@ export interface Entite {
   cible: OffreActive | null
   utilise: boolean
   tTrajet: number
+  /** Pose prise pour profiter de l'offre */
+  poseOffre: string | undefined
+  /** Geste en cours avec un voisin, et moment à partir duquel il peut en refaire un */
+  geste: { avec: Entite; pose: string; reste: number } | null
+  gesteApres: number
 
   /** Duo : le meneur décide, son compagnon le suit. */
   meneur: Entite | null

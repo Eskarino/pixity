@@ -20,7 +20,7 @@ const minuterie = (e: Entite, dt: number): Issue => ((e.tEtat += dt) >= e.duree 
 
 export function poseConnue(e: Entite, ...souhaits: (string | undefined)[]): string {
   const poses = e.truc.apparence.poses ?? {}
-  return souhaits.find((p) => p && poses[p]) ?? Object.keys(poses)[0] ?? 'debout'
+  return souhaits.find((p) => p && poses[p] && (poses[p].si?.(e.moi) ?? true)) ?? Object.keys(poses)[0] ?? 'debout'
 }
 function prendrePose(e: Entite, ...souhaits: (string | undefined)[]) {
   const pose = poseConnue(e, ...souhaits)
@@ -100,14 +100,17 @@ type Lieu2 = ReturnType<Monde['reseau']['plusProche']>
 /** Distance maximale entre un chemin et une offre : au-delà, elle est hors d'atteinte. */
 const PORTEE = 26
 
-function convient(e: Entite, o: OffreActive, r: Recherche): boolean {
+function convient(m: Monde, e: Entite, o: OffreActive, r: Recherche): boolean {
   const { def, proprio, occupants } = o
   if (def.service !== r.service || proprio === e || proprio.plan !== e.plan || proprio.cache || proprio.partant) return false
-  if (occupants.size >= (def.places ?? 1)) return false
+  if (occupants.size >= (def.places ?? 1) || (def.quand && !def.quand(m.contexte))) return false
   if (r.etiquettes?.some((x) => !def.etiquettes?.includes(x))) return false
   const miennes = [e.truc.id, e.truc.categorie, ...(e.truc.etiquettes ?? [])]
   return !def.pour || def.pour.some((x) => miennes.includes(x))
 }
+
+/** Celui pour qui il faut aussi une place : un ami, pas un chien. */
+const invite = (e: Entite) => (e.compagnon && !e.compagnon.truc.apparition.avec ? e.compagnon : null)
 
 /** Le coeur des interactions : trouver qui offre ce que je recherche, sans savoir qui c'est. */
 function chercher(m: Monde, e: Entite, besoin: string): boolean {
@@ -115,7 +118,8 @@ function chercher(m: Monde, e: Entite, besoin: string): boolean {
   const r: Recherche = typeof brut === 'string' ? { service: brut } : brut
   const rayon = r.rayon ?? 600
   // À deux, on ne va que là où il y a de la place pour deux.
-  const libres = m.offres.filter((o) => convient(e, o, r) && (!e.compagnon || placeVoisine(m, e.compagnon, o, r)))
+  const c = invite(e)
+  const libres = m.offres.filter((o) => convient(m, e, o, r) && (!c || placeVoisine(m, c, o, r)))
   if (!libres.length) return false
   const trajets = e.lieu ? m.reseau.explorer(e.lieu, emprunte(e)) : null
   let choix: { o: OffreActive; acces: Lieu2; note: number } | null = null
@@ -129,6 +133,7 @@ function chercher(m: Monde, e: Entite, besoin: string): boolean {
       if (Math.hypot(m.reseau.ecart(a.x, p.x), a.y - p.y) > PORTEE) continue
       cout = trajets.coutVers(acces)
     } else cout = Math.abs(m.reseau.ecart(e.x, p.x)) + Math.abs(e.y - p.y)
+    cout /= o.def.attrait ?? 1
     if (cout > rayon) continue
     // Plutôt près, avec un peu de fantaisie.
     const note = (cout + 30) * e.alea.entre(0.4, 1.6)
@@ -138,7 +143,7 @@ function chercher(m: Monde, e: Entite, besoin: string): boolean {
   e.cible = choix.o
   choix.o.occupants.add(e)
   if (trajets) e.route = trajets.routeVers(choix.acces!)
-  const c = e.compagnon, sienne = c && placeVoisine(m, c, choix.o, r)
+  const sienne = c && placeVoisine(m, c, choix.o, r)
   if (c && sienne) {
     lacher(c)
     c.cible = sienne
@@ -157,7 +162,7 @@ function placeVoisine(m: Monde, c: Entite, o: OffreActive, r: Recherche): OffreA
   const p = positionOffre(o)
   let mieux: OffreActive | undefined, min = 45
   for (const v of m.offres) {
-    if (v === o || v.proprio !== o.proprio || !convient(c, v, r)) continue
+    if (v === o || v.proprio !== o.proprio || !convient(m, c, v, r)) continue
     const q = positionOffre(v), d = Math.abs(q.x - p.x)
     if (Math.abs(q.y - p.y) < 6 && d < min) { min = d; mieux = v }
   }
@@ -166,6 +171,7 @@ function placeVoisine(m: Monde, c: Entite, o: OffreActive, r: Recherche): OffreA
 
 function lacher(e: Entite) {
   if (e.compagnon) lacher(e.compagnon)
+  if (e.geste) e.geste.avec.geste = e.geste = null
   e.cible?.occupants.delete(e)
   e.cible = null
   e.utilise = false
@@ -244,6 +250,15 @@ export const ACTIONS: Record<string, Action> = {
     },
   },
 
+  /** File tout droit à hauteur constante, comme sur des rails. */
+  rouler: {
+    avancer(m, e, etat, dt) {
+      e.x = m.reseau.boucler(e.x + e.dir * e.vitesse * e.allure * dt)
+      prendrePose(e, etat.pose, 'voler', 'debout')
+      return minuterie(e, dt)
+    },
+  },
+
   /** Cherche une offre qui répond au besoin, s'y rend, en profite, puis libère la place. */
   utiliser: {
     entrer(m, e, etat) {
@@ -253,6 +268,7 @@ export const ACTIONS: Record<string, Action> = {
     avancer(m, e, etat, dt) {
       const o = e.cible
       if (!o || o.proprio.partant) return 'echec'
+      if (o.def.quand && !o.def.quand(m.contexte)) return e.utilise ? 'fini' : 'echec'
       const but = positionOffre(o)
       if (!e.utilise) {
         const avant = e.tTrajet
@@ -274,11 +290,18 @@ export const ACTIONS: Record<string, Action> = {
           // La cible est partie là où l'on ne peut pas la suivre.
           if (!e.route.length && Math.hypot(m.reseau.ecart(e.x, but.x), e.y - but.y) > PORTEE + 8) return 'echec'
         } else arrive = volerVers(m, e, but.x, but.y, dt)
-        if (arrive) { e.utilise = true; e.cache = !!o.def.cache; if (e.lieu) poser(m, e) }
+        if (arrive) {
+          e.utilise = true
+          e.cache = !!o.def.cache
+          e.poseOffre = typeof o.def.pose === 'object' ? e.alea.selonPoids(o.def.pose) : o.def.pose
+          if (o.def.vers) e.dir = o.def.vers
+          if (e.lieu) poser(m, e)
+        }
         return
       }
       if (!o.proprio.fixe && Math.hypot(m.reseau.ecart(e.x, but.x), e.y - but.y) > 14) return 'fini'
-      prendrePose(e, etat.pose, o.def.pose, 'debout')
+      if (e.geste && (e.geste.reste -= dt) <= 0) e.geste = null
+      prendrePose(e, e.geste?.pose, etat.pose, e.poseOffre, 'debout')
       return minuterie(e, dt)
     },
     sortir(_m, e) { lacher(e) },
@@ -311,6 +334,9 @@ function echouer(m: Monde, e: Entite, etat: Etat) {
     if (suite !== e.etat) { e.etat = suite; e.tEtat = 0 }
   } else changerEtat(m, e, suite)
 }
+
+/** Ni en plein saut, ni accroché à une gouttière, ni dans un escalier ou un ascenseur. */
+const surPied = (m: Monde, e: Entite) => !e.lieu || !['saut', 'facade', 'ascenseur', 'escalier'].includes(m.reseau.aretes[e.lieu.arete]!.type)
 
 /** Délai au-delà duquel celui qui n'avance plus cesse de remuer les jambes. */
 const SUR_PLACE = 0.25
@@ -357,12 +383,14 @@ function reagir(m: Monde, e: Entite, dt: number) {
     if (vrai === s.active) { s.delai = -1; return }
     if (s.delai < 0) { s.delai = delai ||= e.alea.entre(0.2, 3); return }
     if ((s.delai -= dt) > 0) return
+    // On ne s'arrête pas net au milieu d'un escalier : on attend d'en être sorti.
+    if (vrai && r.etat && e.truc.comportement!.etats[r.etat]!.action === 'attendre' && !surPied(m, e)) return
     s.active = vrai
     s.delai = -1
     s.tire = vrai && !(r.saufSi && e.marques.has(r.saufSi)) && e.alea.chance(r.probabilite ?? 1)
     if (r.marque) s.tire ? e.marques.add(r.marque) : e.marques.delete(r.marque)
     change = true
-    if (s.tire && r.etat && !e.cache && r.etat !== e.etat) { e.attente = 0; changerEtat(m, e, r.etat) }
+    if (s.tire && r.etat && !e.cache && r.etat !== e.etat && !(r.saufOccupe && (e.cible || e.bavarde))) { e.attente = 0; changerEtat(m, e, r.etat) }
   })
   if (change) e.allure = liste.reduce((v, r, i) => (e.reactions[i]!.tire && r.vitesse ? v * r.vitesse : v), 1)
 }
@@ -371,6 +399,7 @@ function reagir(m: Monde, e: Entite, dt: number) {
 
 /** Distance entre deux personnes qui marchent ensemble */
 const COUDE_A_COUDE = 10
+const distanceDuo = (e: Entite) => (e.truc.apparition.avec ? COUDE_A_COUDE * 1.5 : COUDE_A_COUDE)
 
 export function former(m: Monde, meneur: Entite, e: Entite) {
   if (!meneur.lieu || !e.lieu) return
@@ -381,7 +410,7 @@ export function former(m: Monde, meneur: Entite, e: Entite) {
   // L'un marche un peu plus près des façades que l'autre.
   e.profondeur = meneur.profondeur + (meneur.profondeur > 15 ? -5 : 5)
   e.vitesse = meneur.vitesse
-  e.dx = -meneur.dir * COUDE_A_COUDE
+  e.dx = -meneur.dir * distanceDuo(e)
   e.dy = recul(m, e)
   e.dir = meneur.dir
   poser(m, e)
@@ -394,16 +423,18 @@ function separer(m: Monde, e: Entite) {
   e.meneur = e.compagnon = autre.meneur = autre.compagnon = null
   lacher(suiveur)
   suiveur.etat = '' // il n'avait pas d'état à lui
-  if (suiveur !== e) changerEtat(m, suiveur, suiveur.truc.comportement!.depart)
+  if (suiveur !== e) changerEtat(m, suiveur, suiveur.truc.apparition.avec ? 'partir' : suiveur.truc.comportement!.depart)
 }
 
 const longueur = (e: Entite) => e.route.reduce((s, r, i) => s + Math.abs(r.vers - (i || r.arete !== e.lieu!.arete ? r.de : e.lieu!.d)), 0)
 
 /** Vie du compagnon : il va où va le meneur, à son pas, et profite des mêmes endroits. */
 function accompagner(m: Monde, e: Entite, c: Entite, dt: number) {
+  const suit = !!e.truc.apparition.avec, cote = distanceDuo(e), etat = c.truc.comportement!.etats[c.etat]
   e.etat = c.etat
   e.allure = c.allure
-  if (e.marques.size !== c.marques.size || [...c.marques].some((x) => !e.marques.has(x))) {
+  if (suit) e.cache = c.cache // il rentre avec son maître
+  else if (e.marques.size !== c.marques.size || [...c.marques].some((x) => !e.marques.has(x))) {
     e.marques.clear()
     for (const x of c.marques) e.marques.add(x)
   }
@@ -414,23 +445,23 @@ function accompagner(m: Monde, e: Entite, c: Entite, dt: number) {
   const but = !c.bavarde && c.attente <= 0 ? c.route.at(-1) : undefined
   const ex = m.reseau.ecart(e.x, c.x), ey = c.y - c.dy - (e.y - e.dy)
   const pose = m.reseau.aretes[e.lieu!.arete]!.type !== 'ascenseur'
-  if (!but && pose && Math.hypot(ex, ey) < COUDE_A_COUDE * 1.8) {
+  if (!but && pose && Math.hypot(ex, ey) < cote * 1.8) {
     // Arrêtés ensemble : pas l'un sur l'autre, et tournés vers celui à qui on parle.
     e.route = []
-    const place = Math.abs(ex) < COUDE_A_COUDE - 1 && Math.abs(ey) < 3 ? e.dx - (Math.sign(ex) || c.dir) * 2 : e.dx
+    const place = Math.abs(ex) < cote - 1 && Math.abs(ey) < 3 ? e.dx - (Math.sign(ex) || c.dir) * 2 : e.dx
     decaler(e, place, recul(m, e), 12 * dt)
     poser(m, e)
     const vers = m.reseau.ecart(e.x, (c.bavarde?.avec ?? c).x)
     if (Math.abs(vers) > 2) e.dir = vers > 0 ? 1 : -1
-    prendrePose(e, 'debout')
+    prendrePose(e, etat?.action === 'attendre' && !c.bavarde ? etat.pose : undefined, 'debout')
     return
   }
   const vise: NonNullable<Lieu2> = but ? { arete: but.arete, d: but.vers } : c.lieu!
   const fin = e.route.at(-1)
   if (!fin || fin.arete !== vise.arete || Math.abs(fin.vers - vise.d) > 1) e.route = m.reseau.explorer(e.lieu!, emprunte(e)).routeVers(vise)
   // Il presse ou ralentit le pas pour rester à côté, devant ou derrière selon le hasard des demi-tours.
-  const retard = but ? longueur(e) - longueur(c) : COUDE_A_COUDE * 2
-  const presse = Math.max(0.5, Math.min(1.6, 1 + (retard - (retard < -2 ? -1 : 1) * COUDE_A_COUDE) / 25))
+  const retard = but ? longueur(e) - longueur(c) : cote * 2
+  const presse = Math.max(0.5, Math.min(1.6, 1 + (retard - (retard < -2 ? -1 : 1) * cote) / 25))
   const vitesse = e.vitesse
   e.vitesse = vitesse * presse
   if (suivre(m, e, dt)) prendrePose(e, 'debout')
@@ -470,6 +501,26 @@ export function croiser(m: Monde) {
       a.tPose = 0
       b.tPose = images / ips / 2
       break
+    }
+  }
+}
+
+/** De temps en temps, deux voisins font un geste l'un vers l'autre : au bar, ils trinquent. `dt` : temps depuis le dernier appel. */
+export function trinquer(m: Monde, dt: number) {
+  const prets = m.entites.filter((e) => e.utilise && e.cible?.def.geste && !e.geste && m.temps >= e.gesteApres && e.duree - e.tEtat > e.cible.def.geste.duree)
+  for (const a of prets) {
+    if (a.geste) continue
+    const g = a.cible!.def.geste!
+    const b = prets.find((b) => {
+      const d = m.reseau.ecart(a.x, b.x)
+      return !b.geste && b.cible!.proprio === a.cible!.proprio && d > 8 && d < 20 && Math.abs(a.y - b.y) < 2
+    })
+    if (!b || poseConnue(a, g.pose) !== g.pose || poseConnue(b, g.pose) !== g.pose || !a.alea.chance(dt / g.toutesLes)) continue
+    for (const [e, avec, dir] of [[a, b, 1], [b, a, -1]] as const) {
+      e.geste = { avec, pose: g.pose, reste: g.duree }
+      e.gesteApres = m.temps + g.duree + 4
+      e.dir = dir
+      prendrePose(e, g.pose)
     }
   }
 }

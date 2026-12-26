@@ -95,6 +95,9 @@ export class Ambiance {
   /** Intensité de l'éclair en cours, et numéro du dernier éclair */
   eclair = 0
   numeroEclair = 0
+  /** Dits de l'extérieur : la page sait si la musique joue, le monde sait s'il y a fête. */
+  musique = false
+  fete = false
 
   constructor(readonly moments: DefMoment[], readonly meteos: DefMeteo[], moment = 'nuit', meteo = 'beau') {
     this.horloge = [...moments].sort((a, b) => a.heure - b.heure).map((d) => ({ def: d, valeur: {
@@ -176,6 +179,7 @@ export class Ambiance {
     return {
       moment: this.moment.id, meteo: this.meteo.id, heure: this.heure, nuit: this.lumiere.lumieres,
       pluie: t.pluie, brume: t.brume, vent: t.vent, orage: Math.min(1, t.eclairs / 10), mouille: this.mouille,
+      musique: Number(this.musique), fete: Number(this.fete),
     }
   }
 }

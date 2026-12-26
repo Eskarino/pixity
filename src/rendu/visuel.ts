@@ -1,8 +1,8 @@
-import { Container, Sprite, type Texture } from 'pixi.js'
+import { Container, Sprite, Texture } from 'pixi.js'
 import type { Entite } from '@/moteur/entite'
 import { hacher } from '@/moteur/hasard'
 import type { ApparencePng, DefTruc, Style } from '@/moteur/types'
-import { Pinceau, type Dessin, type Halo, type Plan, type Vie } from './pinceau'
+import { Pinceau, type Dessin, type Gerbe, type Halo, type Plan, type Vie } from './pinceau'
 import { HALO_R, texture, textureHalo } from './textures'
 
 /** Lumière du moment appliquée aux dessins. */
@@ -38,6 +38,56 @@ function dessinerPng(p: Pinceau, a: ApparencePng, pose: string, image: number, l
 
 interface PieceVue { fond: Sprite; lumiere: Sprite | null; halos: Sprite[]; vues: { c: Texture; l: Texture | null }[]; forces: number[]; ips: number; vie: Vie; phase: number }
 
+/** Étincelles par gerbe */
+const ETINCELLES = 30
+
+/** Une fusée : tout se calcule depuis l'heure, rien n'est retenu d'une image à l'autre. */
+class GerbeVue {
+  private grains: Sprite[]
+  private eclat: Sprite
+  private debut: number | null = null
+  private tir = -1
+
+  constructor(parent: Container, private g: Gerbe, private graine: number) {
+    const ajouter = (t: Texture) => { const s = parent.addChild(new Sprite(t)); s.blendMode = 'add'; return s }
+    this.eclat = ajouter(textureHalo())
+    this.eclat.anchor.set(0.5)
+    this.eclat.position.set(g.x, g.y)
+    this.grains = Array.from({ length: ETINCELLES }, () => ajouter(Texture.WHITE))
+  }
+
+  maj(t: number) {
+    const { g, graine, grains, eclat } = this
+    // Les fusées ne partent pas toutes en même temps.
+    const age = t - (this.debut ??= t) - (hacher(graine, 'depart') / 2 ** 32) * g.periode
+    const tir = Math.floor(age / g.periode), s = age - tir * g.periode, MONTEE = 0.9
+    if (tir !== this.tir) {
+      this.tir = tir
+      const c = g.couleurs[hacher(graine, tir) % g.couleurs.length]!
+      grains.forEach((p, i) => { p.tint = i % 5 ? c : '#ffffff'; p.setSize(i % 3 ? 1 : 2) })
+      eclat.tint = c
+    }
+    const f = (s - MONTEE) / (g.periode - MONTEE), monte = f < 0
+    eclat.alpha = tir < 0 || monte ? 0 : Math.max(0, 0.7 - f * 2.2)
+    eclat.scale.set((g.r * 1.3) / HALO_R)
+    grains.forEach((p, i) => {
+      if (tir < 0 || (monte && i > 3)) { p.alpha = 0; return }
+      if (monte) {
+        // Une traînée qui ralentit en montant
+        const k = Math.max(0, s / MONTEE - i * 0.05)
+        p.position.set(Math.round(g.x), Math.round(g.y + g.r * 2 * (1 - k) ** 2))
+        p.alpha = 0.8 - i * 0.2
+        return
+      }
+      const h = hacher(graine, tir, i), a = ((i + (h % 100) / 130) / ETINCELLES) * Math.PI * 2
+      const loin = g.r * (i % 2 ? 1 : 0.6) * (0.85 + ((h >>> 8) % 30) / 100) * (1 - Math.exp(-f * 6))
+      p.position.set(Math.round(g.x + Math.cos(a) * loin), Math.round(g.y + Math.sin(a) * loin + f * f * g.r * 0.7))
+      // Elles scintillent avant de s'éteindre.
+      p.alpha = f > 0.45 && (Math.floor(t * 12) + i) % 3 === 0 ? 0 : Math.max(0, 1 - f * 1.15)
+    })
+  }
+}
+
 /** Un plan de dessin : couleurs teintées par l'ambiance, puis lumières par-dessus. */
 class PlanVue extends Container {
   private couleurs: Sprite
@@ -45,6 +95,7 @@ class PlanVue extends Container {
   private halos: { s: Sprite; force: number }[] = []
   private pieces: PieceVue[] = []
   private textures: Texture[] = []
+  private gerbes: GerbeVue[]
 
   constructor(plan: Plan, graine: number) {
     super()
@@ -65,6 +116,7 @@ class PlanVue extends Container {
       this.pieces.push({ fond, lumiere, halos, vues, forces: p.halos.map((h) => h.force), ips: p.ips, vie: p.vie, phase: hacher(graine, i) / 2 ** 32 })
     })
     for (const h of plan.halos) this.halos.push({ s: this.halo(h, 0, 0), force: h.force })
+    this.gerbes = plan.gerbes.map((g, i) => new GerbeVue(this, g, hacher(graine, 'gerbe', i)))
   }
 
   private halo(h: Halo, ox: number, oy: number): Sprite {
@@ -81,6 +133,7 @@ class PlanVue extends Container {
     this.couleurs.tint = teinte
     if (this.lumiere) this.lumiere.alpha = lumieres
     for (const h of this.halos) h.s.alpha = h.force * lumieres
+    for (const g of this.gerbes) g.maj(t)
     for (const p of this.pieces) {
       const i = Math.floor(t * p.ips + p.phase * 50) % p.vues.length, v = p.vues[i]!
       const a = lumieres * allume(p.vie, p.phase, t, lumieres)

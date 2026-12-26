@@ -113,6 +113,7 @@ boucle((dt) => {
     scene.monter(scene.cameraY * (1 - t))
     if (scene.hauteur === avant && scene.cameraY < 0.5) recadre = false
   }
+  monde.ambiance.musique = musique.enLecture
   monde.avancer(dt)
   musique.suivre(monde.ambiance.contexte)
   const h = monde.ambiance.heure, heure = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`

@@ -9,14 +9,14 @@ import { enseigneVerticale, hauteurVerticale, type Enseigne } from './enseignes'
  * Un bâtiment appelle `planImmeuble` dans creer(), puis `dessinerImmeuble`, `offresImmeuble`
  * et `cheminsImmeuble`. Il lui reste à remplir `plan.boutique`, le rez-de-chaussée.
  * Le toit « dalle » est celui d'un immeuble qui porte une galerie : rien au-dessus, et un escalier pour y monter.
- * Le toit « libre » est vide, bordé de verre, et toujours desservi par un escalier : un décor s'y installe.
+ * Le toit « libre » est vide, bordé de verre, et toujours desservi par un ascenseur : un décor s'y installe.
  */
 export type Toit = 'terrasse' | 'tuiles' | 'gradin' | 'piste' | 'dalle' | 'libre'
 
 export const ETAGE = 32
 export const REZ = GALERIE - ETAGE
 const HAUT = 38 // place réservée au toit
-const CAGE = 36 // largeur de l'escalier extérieur
+const CAGE = 36 // largeur de l'escalier extérieur, ou de l'ascenseur
 const HALL = 18
 const BAIE = 24
 
@@ -33,6 +33,7 @@ export interface PlanImmeuble {
   /** Côté de l'entrée des logements (cage d'escalier ou hall) */
   entree: 'gauche' | 'droite'
   escalier: boolean
+  ascenseur: boolean
   baiesX: number
   gouttiere: number
   /** Espace libre du rez-de-chaussée : à dessiner par le bâtiment. */
@@ -46,10 +47,11 @@ export function planImmeuble(alea: Alea, place: Place, o: { toits?: Toit[]; etag
   const l = place.largeur, [min, max] = o.etages ?? [2, 4]
   const n = place.socle ? 1 : Math.min(place.etagesMax, alea.entier(min, max))
   const toit = place.socle ? 'dalle' : place.toitLibre ? 'libre' : alea.choisir<Toit>(o.toits ?? ['terrasse', 'tuiles', 'gradin'])
-  const escalier = place.socle || place.toitLibre || (toit !== 'tuiles' && l >= 104 && alea.chance(0.6))
+  const ascenseur = place.toitLibre && !place.socle
+  const escalier = !ascenseur && (place.socle || (toit !== 'tuiles' && l >= 104 && alea.chance(0.6)))
   const entree = alea.chance(0.5) ? 'gauche' : 'droite'
   const h = (place.socle ? 0 : HAUT) + n * ETAGE + REZ
-  const cote = escalier ? CAGE : 0
+  const cage = escalier || ascenseur, cote = cage ? CAGE : 0
   const nBaies = Math.floor((l - cote - 14) / BAIE)
   const baiesX = (entree === 'gauche' ? cote : 0) + Math.round((l - cote - nBaies * BAIE) / 2)
   const avancee = alea.chance(0.45) ? alea.entier(0, nBaies - 1) : -1
@@ -78,12 +80,12 @@ export function planImmeuble(alea: Alea, place: Place, o: { toits?: Toit[]; etag
     }
     return { baies, balcons }
   })
-  const large = escalier ? CAGE : HALL
+  const large = cage ? CAGE : HALL
   const texte = alea.choisir(o.enseignes ?? ['ホテル', '薬局', '酒場', '喫茶店', '電脳堂'])
   const he = hauteurVerticale(texte), placeE = h - REZ - 8 - HAUT - he
   const gauche = entree === 'droite'
   return {
-    l, h, mur: alea.choisir(MURS), accent: alea.choisir(NEONS), etages, toit, entree, escalier, baiesX,
+    l, h, mur: alea.choisir(MURS), accent: alea.choisir(NEONS), etages, toit, entree, escalier, ascenseur, baiesX,
     gouttiere: gauche ? 3 : l - 4,
     boutique: { x: gauche ? 3 : large, y: h - REZ, l: l - large - 3, h: REZ },
     enseigne: alea.chance(0.8) && placeE > 4
@@ -107,6 +109,8 @@ function volees(b: PlanImmeuble): [number, number][] {
   return pts
 }
 
+const centreAscenseur = (b: PlanImmeuble) => (b.entree === 'gauche' ? 11 : b.l - 12)
+
 const centreGradin = (b: PlanImmeuble) => ({ x: Math.round(b.l * 0.3), l: Math.round(b.l * 0.42) })
 
 export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
@@ -120,6 +124,7 @@ export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
   else if (b.toit === 'tuiles') c.push({ type: 'toit', points: [[b.gouttiere, yT], [b.gouttiere < b.l / 2 ? 14 : b.l - 14, yT - 16], [b.gouttiere < b.l / 2 ? b.l - 14 : 14, yT - 16]] })
   else c.push({ type: 'toit', points: [[3, yT], [b.l - 4, yT]] })
   if (b.escalier) c.push({ type: 'escalier', points: volees(b) })
+  if (b.ascenseur) c.push({ type: 'ascenseur', points: [[centreAscenseur(b), b.h], ...Array.from({ length: n + 1 }, (_, i) => [centreAscenseur(b), plancher(b, i)] as [number, number])] })
   return c
 }
 
@@ -131,7 +136,7 @@ export function accrochesImmeuble(b: PlanImmeuble): { x: number; y: number }[] {
     .filter(({ x, y }) => !e || x < e.x - 3 || x > e.x + 17 || y < e.y - 4 || y > e.y + hauteurVerticale(e.texte) + 4)
 }
 
-/** Surface où poser un décor sur le toit, à côté de l'arrivée de l'escalier. */
+/** Surface où poser un décor sur le toit, à côté de l'arrivée de l'ascenseur. */
 export const toitLibreImmeuble = (b: PlanImmeuble) =>
   b.toit === 'libre' ? { x: b.entree === 'gauche' ? CAGE + 2 : 4, y: plancher(b, b.etages.length), l: b.l - CAGE - 6 } : null
 
@@ -142,14 +147,14 @@ export function offresImmeuble(b: PlanImmeuble): Offre[] {
   const n = b.etages.length, yT = plancher(b, n)
   const o: Offre[] = []
   if (b.toit === 'dalle') return o
-  if (b.escalier) for (let i = 0; i < n; i++) o.push({ service: 'logement', x: b.entree === 'gauche' ? 28 : b.l - 29, y: plancher(b, i), places: 3, pour: ['humain'], cache: true })
+  if (b.escalier || b.ascenseur) for (let i = 0; i < n; i++) o.push({ service: 'logement', x: b.entree === 'gauche' ? 28 : b.l - 29, y: plancher(b, i), places: 3, pour: ['humain'], cache: true })
   else o.push({ service: 'logement', x: b.entree === 'gauche' ? 10 : b.l - 10, y: b.h, places: 4, pour: ['humain'], cache: true })
   b.etages.forEach((e, i) => e.balcons.forEach((k) => o.push({ service: 'perchoir', x: Math.round(k.x + k.l / 2), y: plancher(b, i) - 9, etiquettes: ['hauteur'], pour: ['petit'] })))
   if (b.toit === 'libre') return o // à celui qui s'y installe d'offrir ses services
   const yP = b.toit === 'tuiles' ? yT - 17 : yT - (b.toit === 'terrasse' ? 6 : 0)
   for (const f of [0.45, 0.85]) o.push({ service: 'perchoir', x: Math.round(b.l * f), y: yP, etiquettes: ['hauteur', 'toit'], pour: ['petit'] })
   if (b.toit === 'piste') o.push({ service: 'stationnement', x: Math.round(b.l / 2), y: yT - 4, pour: ['volant'] })
-  else if (b.toit !== 'tuiles') for (const f of [0.35, 0.55]) o.push({ service: 'point-de-vue', x: Math.round(b.l * f), y: yT, pour: ['humain'], pose: 'debout' })
+  else if (b.toit !== 'tuiles') for (const f of [0.35, 0.55]) o.push({ service: 'point-de-vue', x: Math.round(b.l * f), y: yT, pour: ['humain'], pose: { debout: 3, fumer: 2 } })
   return o
 }
 
@@ -260,7 +265,7 @@ function porteLogement(p: Pinceau, cx: number, sol: number, accent: string) {
 
 function dessinerEntree(p: Pinceau, b: PlanImmeuble) {
   const { h } = b, yT = plancher(b, b.etages.length)
-  if (!b.escalier) {
+  if (!b.escalier && !b.ascenseur) {
     const cx = b.entree === 'gauche' ? 10 : b.l - 10
     porteLogement(p, cx, h, b.accent)
     return
@@ -275,6 +280,7 @@ function dessinerEntree(p: Pinceau, b: PlanImmeuble) {
     if (b.toit !== 'dalle') porteLogement(p, xPalier, sol, b.accent)
     p.rect(xPalier - 8, sol, 16, 3, '#8d89b4')
   })
+  if (b.ascenseur) return dessinerAscenseur(p, b, yT)
   const pts = volees(b)
   const marche = (i: number) => {
     const [x1, y1] = pts[i - 1]!, [x2, y2] = pts[i]!
@@ -298,6 +304,34 @@ function dessinerEntree(p: Pinceau, b: PlanImmeuble) {
         p.rect(x, y - 9, 1, 9, '#59557c')
       }
     }
+  })
+}
+
+/** Tube vitré, de la rue au toit : des anneaux de lumière y montent sans fin. */
+function dessinerAscenseur(p: Pinceau, b: PlanImmeuble, yT: number) {
+  const { h, accent } = b, cx = centreAscenseur(b), haut = yT - 24
+  p.rect(cx - 8, haut, 17, h - haut, '#3a4a7c')
+  p.lueur(cx - 8, haut, 17, h - haut, '#1c3a78')
+  p.lueur(cx - 3, haut, 7, h - haut, '#2c5aa0')
+  for (let y = h - ETAGE; y > haut; y -= ETAGE)
+    p.piece({ x: cx - 8, y, l: 17, h: ETAGE, images: 8, ips: 9 }, (q, i) => {
+      q.brille(0, ETAGE - 1 - i * 4, 17, 1, '#7affff')
+      q.lueur(2, ETAGE - i * 4, 13, 1, '#3a9ad0')
+    })
+  // Portes : dans la rue et sur le toit
+  for (const sol of [h, yT]) {
+    for (const x of [cx - 10, cx + 9]) { p.rect(x, sol - 25, 2, 25, '#8a88b2'); p.brille(x, sol - 22, 1, 19, accent) }
+    p.rect(cx - 11, sol - 29, 23, 5, '#55527c')
+    p.rect(cx - 11, sol - 29, 23, 1, '#b4b2d6')
+    // Flèche : on monte
+    for (let k = 0; k < 3; k++) p.brille(cx - k, sol - 28 + k, 1 + 2 * k, 1, accent)
+    p.halo(cx, sol - 8, 26, '#4de8ff', 0.3)
+  }
+  p.devant(() => {
+    p.rect(cx - 9, haut, 1, h - haut, '#a8d8f0')
+    p.rect(cx + 9, haut, 1, h - haut, '#6a9ac8')
+    p.rect(cx - 6, haut, 1, h - haut, '#ffffff30')
+    for (let i = 0; i < b.etages.length; i++) p.rect(cx - 10, plancher(b, i), 21, 2, '#8a88b2')
   })
 }
 

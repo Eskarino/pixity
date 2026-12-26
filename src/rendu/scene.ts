@@ -4,7 +4,7 @@ import type { Entite } from '@/moteur/entite'
 import { LONGUEUR } from '@/moteur/generateur'
 import { Alea } from '@/moteur/hasard'
 import { PARALLAXE, type Monde } from '@/moteur/monde'
-import { HAUTEUR, LARGEUR_MAX, SOL, type PlanVille } from '@/moteur/types'
+import { HAUTEUR, LARGEUR_MAX, SOL, VOIE, type PlanVille } from '@/moteur/types'
 import * as decor from './decor'
 import { megalopole, SURPLUS_MEGA, trafic, type ReglageMega } from './megalopole'
 import { textureHalo } from './textures'
@@ -59,11 +59,14 @@ export class Scene {
   private vapeurs: { e: Entite; x: number; y: number; bulles: Sprite[] }[] = []
   private racine = new Container()
   private rue = new Container({ sortableChildren: true })
+  private horizon = new Container({ sortableChildren: true })
   private cielLointain = new Container({ sortableChildren: true })
   private cielMoyen = new Container({ sortableChildren: true })
   private cVapeur = new Container({ zIndex: 3 })
   private cReflets = new Container({ zIndex: 6 })
   private reflets: { e: Entite; s: Sprite }[] = []
+  /** Liens entre un truc et celui qu'il suit */
+  private laisses = new Map<Entite, Sprite>()
 
   private bandes: Sprite[] = []
   private etoiles: { s: Sprite; x: number; y: number; ph: number }[] = []
@@ -73,6 +76,7 @@ export class Scene {
   private lointain!: Fond
   private moyen!: Fond
   private brumes!: TilingSprite[]
+  private voie!: TilingSprite
   private sol!: TilingSprite
   private pluie = new Container()
   private gouttes: { s: Sprite; x: number; y: number; v: number }[] = []
@@ -136,7 +140,7 @@ export class Scene {
     this.flash.height = this.hauteur
     const hBande = Math.ceil((this.hauteur - 50) / BANDES_CIEL)
     this.bandes.forEach((s, i) => { s.y = i * hBande; s.height = i === BANDES_CIEL - 1 ? this.hauteur : hBande })
-    for (const t of [...this.megas.flatMap((g) => [g.murs, g.feux, g.balises, ...g.files.map((f) => f.s)]), ...this.nuages, ...this.brumes, this.sol, this.lointain.murs, this.lointain.feux, this.moyen.murs, this.moyen.feux]) t.width = this.largeur
+    for (const t of [...this.megas.flatMap((g) => [g.murs, g.feux, g.balises, ...g.files.map((f) => f.s)]), ...this.nuages, ...this.brumes, this.sol, this.voie, this.lointain.murs, this.lointain.feux, this.moyen.murs, this.moyen.feux]) t.width = this.largeur
     for (const s of [...this.bandes, this.flash]) s.width = this.largeur
   }
 
@@ -179,9 +183,11 @@ export class Scene {
       // Des nuages passent devant les tours les plus lointaines : c'est ce qui donne l'échelle.
       if (plan === 0) this.nuages.push(tuile(tn, 26))
     })
+    r.addChild(this.horizon)
     this.brumes = []
     this.lointain = { murs: tuile(vide), feux: tuile(vide) }
     this.brumes.push(tuile(tb))
+    this.voie = tuile(decor.viaduc())
     r.addChild(this.cielLointain)
     this.moyen = { murs: tuile(vide), feux: tuile(vide) }
     this.brumes.push(tuile(tb))
@@ -242,7 +248,7 @@ export class Scene {
 
   private ajouter(e: Entite): Visuel {
     const v = new Visuel(e, this.style)
-    const parent = { rue: this.rue, 'ciel-moyen': this.cielMoyen, 'ciel-lointain': this.cielLointain }[e.plan]
+    const parent = { rue: this.rue, 'ciel-moyen': this.cielMoyen, 'ciel-lointain': this.cielLointain, horizon: this.horizon }[e.plan]
     parent.addChild(v.fond, v.devant)
     this.visuels.set(e, v)
     for (const p of v.vapeurs) {
@@ -250,6 +256,10 @@ export class Scene {
       this.vapeurs.push({ e, x: p.x, y: p.y, bulles })
     }
     if (e.truc.categorie === 'batiment' && e.y === SOL) this.refleter(e)
+    if (e.truc.laisse) {
+      const s = this.rue.addChild(new Sprite(Texture.WHITE))
+      this.laisses.set(e, s)
+    }
     return v
   }
 
@@ -271,6 +281,8 @@ export class Scene {
   private retirer(e: Entite) {
     this.visuels.get(e)?.liberer()
     this.visuels.delete(e)
+    this.laisses.get(e)?.destroy()
+    this.laisses.delete(e)
     this.vapeurs = this.vapeurs.filter((v) => { if (v.e === e) v.bulles.forEach((b) => b.destroy()); return v.e !== e })
     this.reflets = this.reflets.filter((v) => { if (v.e === e) v.s.destroy(); return v.e !== e })
   }
@@ -293,12 +305,15 @@ export class Scene {
 
   /** Position à l'écran d'un x du monde, en tenant compte de la boucle. */
   versEcran(x: number, plan: PlanVille = 'rue'): number {
+    // L'horizon est si loin qu'il ne défile pas : la ville entière y tient dans la largeur de l'écran.
+    if (plan === 'horizon') return (x / this.monde.largeur) * this.largeur
     const L = this.monde.largeur, s = this.monde.reseau.boucler(x - this.camera * PARALLAXE[plan].x)
     return s > L - LARGEUR_MAX ? s - L : s
   }
 
   versEcranY(y: number, plan: PlanVille = 'rue'): number {
-    return y + this.hauteur - HAUTEUR + Math.round(this.cameraY * PARALLAXE[plan].y)
+    // Le ciel s'étire avec la vue : l'horizon remonte moins vite que la rue ne descend.
+    return y + Math.round((this.hauteur - HAUTEUR) * (plan === 'horizon' ? 0.45 : 1)) + Math.round(this.cameraY * PARALLAXE[plan].y)
   }
   /** Jusqu'où lever la caméra : assez pour voir le haut des galeries, même sur un écran bas. */
   get hautMax() { return Math.max(0, Math.max(this.vueNormale, VUE) - this.hauteur) }
@@ -307,6 +322,7 @@ export class Scene {
     this.rue.y = this.versEcranY(0)
     this.cielMoyen.y = this.versEcranY(0, 'ciel-moyen')
     this.cielLointain.y = this.versEcranY(0, 'ciel-lointain')
+    this.horizon.y = this.versEcranY(0, 'horizon')
     const m = this.monde, a = m.ambiance, { lumiere: lu, temps: te } = a, t = m.temps, L = this.largeur
     const gris = te.nuages * 0.55, sombre = 1 - te.assombrit * (0.55 - 0.4 * lu.lumieres) // la nuit est déjà sombre
     const voile = (c: Rvb): Rvb => {
@@ -380,13 +396,17 @@ export class Scene {
     const la = new Set(m.entites)
     for (const e of this.visuels.keys()) if (!la.has(e)) this.retirer(e)
     // Plus c'est loin, plus la teinte se fond dans l'air.
-    const airs = Object.fromEntries((['rue', 'ciel-moyen', 'ciel-lointain'] as const).map((p, i) => [p, { ...ecl, teinte: versNombre(melangerRvb(teinte, voile(lu.moyen), i * 0.15)) }])) as Record<PlanVille, Eclairage>
+    const airs = Object.fromEntries((['rue', 'ciel-moyen', 'ciel-lointain', 'horizon'] as const).map((p, i) => [p, { ...ecl, teinte: versNombre(melangerRvb(teinte, voile(lu.moyen), i * 0.15)) }])) as Record<PlanVille, Eclairage>
+    this.voie.tint = airs['ciel-lointain'].teinte
+    this.voie.y = this.versEcranY(VOIE, 'ciel-lointain')
+    this.voie.tilePosition.x = Math.round(-this.camera * PARALLAXE['ciel-lointain'].x)
     for (const e of m.entites) {
       const v = this.visuels.get(e) ?? this.ajouter(e)
       if (!v.placer(this.versEcran(e.x, e.plan), this, this.versEcranY(0, e.plan), t)) continue
       const lum = e.fixe || e.plan !== 'rue' || ecl.lumieres < 0.02 ? airs[e.plan] : { ...ecl, teinte: this.eclairer(e, teinte, ecl.lumieres) }
       v.eclairer(lum)
     }
+    for (const [e, s] of this.laisses) this.tendre(e, s, ecl.teinte)
     for (const v of this.vapeurs) {
       const ox = Math.round(this.versEcran(v.e.x) + v.x), oy = v.e.y - v.e.taille.h + v.y
       v.bulles.forEach((b, i) => {
@@ -408,6 +428,21 @@ export class Scene {
     this.majFoudre(a.numeroEclair, a.eclair)
     this.app.renderer.render({ container: this.app.stage, target: this.image })
     this.app.renderer.render(this.sortie)
+  }
+
+  /** La laisse va du collier à la main du maître. */
+  private tendre(e: Entite, s: Sprite, teinte: number) {
+    const { meneur: c } = e, lien = e.truc.laisse!
+    s.visible = !!c && this.visuels.get(e)!.fond.visible && !e.cache && !c.cache && c.opacite > 0.5
+    if (!c || !s.visible) return
+    const x = Math.round(this.versEcran(e.x) + e.dir * (lien.x - e.taille.l / 2)), y = Math.round(e.y - e.taille.h + lien.y)
+    const dx = this.monde.reseau.ecart(e.x, c.x) + this.versEcran(e.x) + c.dir * 3 - x, dy = c.y - 9 - y, long = Math.hypot(dx, dy)
+    if (long > 45) { s.visible = false; return }
+    s.position.set(x, y)
+    s.setSize(long, 1)
+    s.rotation = Math.atan2(dy, dx)
+    s.tint = versNombre(rvb(lien.couleur).map((v, i) => (v * ((teinte >> (16 - 8 * i)) & 255)) / 255) as Rvb)
+    s.zIndex = Math.min(e.z, c.z) + 0.1
   }
 
   private majPluie(dt: number, pluie: number, vent: number) {

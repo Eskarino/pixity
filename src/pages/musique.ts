@@ -56,6 +56,7 @@ export function creerMusique(graine: () => number) {
 
   return {
     commandes: [bouton, suivant, titre],
+    get enLecture() { return voulue && !!lofity?.enLecture },
     /** Pose la question à l'ouverture. La musique se charge pendant ce temps, pour partir dès l'appui. */
     demander() {
       void charger()

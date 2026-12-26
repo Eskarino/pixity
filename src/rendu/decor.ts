@@ -43,6 +43,20 @@ export function skyline(graine: number, nom: string, base: number, min: number, 
   return { murs, feux }
 }
 
+/** Le rail aérien du quartier du fond, sur ses piliers. Le dessus du rail est en haut de l'image. */
+export const viaduc = () =>
+  peindre(72, 190, (g) => {
+    const r = (x: number, y: number, l: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(x, y, l, h) }
+    r(33, 5, 6, 185, '#9a96bc')
+    r(33, 5, 1, 185, '#c4c0de')
+    r(37, 5, 2, 185, '#726e98')
+    for (let i = 0; i < 5; i++) r(28 + i, 5 + i, 16 - 2 * i, 1, '#86829f')
+    r(0, 0, 72, 5, '#a8a4c8')
+    r(0, 0, 72, 1, '#dcdaf0')
+    r(0, 4, 72, 1, '#726e98')
+    for (let x = 0; x < 72; x += 12) r(x, 2, 1, 2, '#86829f')
+  }, true)
+
 /** Trottoir pavé, bordure et caniveau. */
 export const sol = () =>
   peindre(240, HAUTEUR - SOL, (g) => {

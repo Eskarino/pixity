@@ -23,7 +23,7 @@ Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là
 
 ## La musique
 
-Elle vient de [Lofity](https://lofity.tibop.fr), chargée en direct : ce qu'on y ajoute s'entend ici sans rien changer. La page pose la question à l'ouverture (sauf avec `sansmenu`), puis tout se règle dans le menu. La graine de la ville choisit le premier morceau, les suivants s'enchaînent sans fin. Le titre affiché ouvre ce morceau dans Lofity. La pluie, la nuit et le brouillard changent le son : tout est dans `ecouterVille` (`src/pages/musique.ts`). Si Lofity est injoignable, la ville continue sans musique.
+Elle vient de [Lofity](https://lofity.tibop.fr), chargée en direct : ce qu'on y ajoute s'entend ici sans rien changer. La page pose la question à l'ouverture (sauf avec `sansmenu`), puis tout se règle dans le menu. La graine de la ville choisit le premier morceau, les suivants s'enchaînent sans fin. Le titre affiché ouvre ce morceau dans Lofity. La pluie, la nuit et le brouillard changent le son : tout est dans `ecouterVille` (`src/pages/musique.ts`). Dans la ville, les musiciens de rue ne jouent que si on l'entend. Si Lofity est injoignable, la ville continue sans musique.
 
 ## Ajouter un truc
 
@@ -76,11 +76,13 @@ export default definirTruc({
 | `comportement` | États et transitions |
 | `reactions` | Ce que la météo ou l'heure changent pour lui |
 | `enDuo` | Chance d'arriver accompagné : les deux ont les mêmes envies et restent ensemble |
+| `fete` | Tant qu'il est là, tout le monde le sait par `contexte.fete` (voir `feu-artifice.ts`) |
+| `laisse` | Lien dessiné jusqu'à la main de celui qu'il suit (voir `chien.ts`) |
 | `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît |
 
 ### Où apparaître
 
-`rue` (bâtiments), `trottoir`, `toit`, `balcon`, `escalier`, `aerien` (suspendu devant les façades), et trois profondeurs de ciel : `ciel` (au-dessus de la rue, seul endroit d'où l'on peut se garer), `ciel-moyen`, `ciel-lointain` (entre les immeubles du fond).
+`rue` (bâtiments), `trottoir`, `toit`, `balcon`, `escalier`, `aerien` (suspendu devant les façades), et trois profondeurs de ciel : `ciel` (au-dessus de la rue, seul endroit d'où l'on peut se garer), `ciel-moyen`, `ciel-lointain` (entre les immeubles du fond). `voie` est le rail aérien du quartier du fond (voir `metro.ts`). `horizon` est si loin qu'il ne défile pas : on le voit de partout (voir `feu-artifice.ts`).
 
 `creer(alea, place)` reçoit `place.zone` : un même truc peut ainsi être grand de près et petit au loin (voir `voiture-volante.ts`). La vitesse peut aussi en dépendre : `vitesse: (moi) => [10, 20]`.
 
@@ -88,15 +90,19 @@ export default definirTruc({
 
 `largeur: [17, 54]` réserve à un décor une place de cette largeur, tirée au sort et transmise dans `place.largeur`, sans gêner portes, sièges ni pieds d'escalier (voir `distributeur.ts`).
 
-`toit-libre` installe un décor sur le toit d'un immeuble (voir `bar-rooftop.ts`). Le bâtiment choisi reçoit `place.toitLibre` : il garde un toit plat, vide, desservi par un escalier, et déclare sa surface dans `toitLibre`. Avec `planImmeuble` et `toitLibreImmeuble`, c'est automatique. Le décor reçoit la largeur disponible dans `place.largeur`.
+`toit-libre` installe un décor sur le toit d'un immeuble (voir `bar-rooftop.ts`). Le bâtiment choisi reçoit `place.toitLibre` : il garde un toit plat, vide, desservi par un ascenseur, et déclare sa surface dans `toitLibre`. Avec `planImmeuble` et `toitLibreImmeuble`, c'est automatique. Le décor reçoit la largeur disponible dans `place.largeur`.
 
 `min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre.
+
+`avec: 'humain'` attache chaque exemplaire à quelqu'un qui porte cette étiquette : il le suit partout, l'attend dehors, et part avec lui (voir `chien.ts`).
+
+`profondeur` place un décor entre la façade (0) et la chaussée (40). À partir de 25, il est au bord de la chaussée et ne gêne plus les boutiques. `ecart: 500` éloigne les exemplaires les uns des autres (voir `musicien.ts`).
 
 `espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard (voir `lampadaire.ts`).
 
 `tendu: [55, 190]`, avec `aerien`, tend le truc entre les `accroches` de deux bâtiments distants de 55 à 190 pixels. `creer` reçoit la distance (`place.largeur`), le `denivele` et le `degagement` sous le câble ; `tendreCable`, `yCable` et `crochet` s'occupent du reste (voir `cables-lanternes.ts`).
 
-`frequence` est un poids face aux autres bâtiments ; pour tout le reste, c'est le nombre moyen par écran. Pour un visiteur rare, `toutesLes: [70, 160]` le fait passer toutes les 70 à 160 secondes (voir `dirigeable.ts`).
+`frequence` est un poids face aux autres bâtiments ; pour tout le reste, c'est le nombre moyen par écran. Pour un visiteur rare, `toutesLes: [70, 160]` le fait passer toutes les 70 à 160 secondes (voir `dirigeable.ts`). `quand: (c) => c.moment === 'nuit'` le fait attendre le bon moment.
 
 ### Offres et recherches
 
@@ -107,9 +113,9 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`.
 
-Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée), `cache` (on disparaît à l'intérieur).
+Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
 ### Comportement
 
@@ -118,6 +124,7 @@ Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (con
 | `attendre` | Reste sur place |
 | `marcher` | Flâne sur les chemins `sur` (le trottoir par défaut) |
 | `voler` | Croise dans le ciel |
+| `rouler` | File tout droit, à hauteur constante |
 | `utiliser` | Cherche de quoi satisfaire `besoin`, y va, en profite pendant `duree` |
 
 `puis` donne l'état suivant, ou des poids : `{ flaner: 3, dormir: 1 }`. `'partir'` fait quitter la ville. `sinon` sert quand rien n'a été trouvé.
@@ -131,7 +138,7 @@ reactions: [
 ]
 ```
 
-Le contexte `c` contient `moment`, `meteo`, `heure` (0 à 24), puis `nuit`, `pluie`, `brume`, `vent`, `orage`, `mouille` (de 0 à 1). Une `marque` est transmise au dessin (`marques.has('parapluie')`), `vitesse` multiplie l'allure, `etat` interrompt l'activité en cours.
+Le contexte `c` contient `moment`, `meteo`, `heure` (0 à 24), puis `nuit`, `pluie`, `brume`, `vent`, `orage`, `mouille`, `musique` (1 quand on l'entend) et `fete` (de 0 à 1). Une `marque` est transmise au dessin (`marques.has('parapluie')`), `vitesse` multiplie l'allure, `etat` interrompt l'activité en cours, sauf pour ceux qui sont occupés si `saufOccupe` vaut `true`.
 
 ### Dessiner
 
@@ -147,10 +154,11 @@ Par code, avec les couleurs **du plein jour** : la lumière du moment s'applique
 | `p.piece({ x, y, l, h, images, ips, vie }, (q, i) => ...)` | Élément animé. `vie` : `neon`, `casse`, `fenetre` |
 | `p.devant(() => ...)` | Passe devant les personnages (rambardes) |
 | `p.vapeur(x, y)` | Source de vapeur |
+| `p.gerbe(x, y, rayon, couleurs, periode)` | Fusée de feu d'artifice, qui recommence sans fin |
 
 Pour proposer plusieurs dessins au choix, déclarer `apparence.styles: [{ id, nom }]` : le menu affiche les boutons, et `dessiner` reçoit le style choisi dans `vue.style`. Seul le style affiché occupe la mémoire.
 
-Pour un humain, `tirerPersonne` et `dessinerPersonne` (`src/kit/personne.ts`) fournissent corps, tenues, coiffures, accessoires et toutes les poses, dans les trois styles (voir `passant.ts`).
+Pour un humain, `tirerPersonne` et `dessinerPersonne` (`src/kit/personne.ts`) fournissent corps, tenues, coiffures, accessoires et toutes les poses (`POSES_PERSONNE`), dans les trois styles (voir `passant.ts`). Une pose peut être réservée à certains : `si: (moi) => moi.fumeur`.
 
 Avec un PNG posé à côté du fichier : une ligne par pose, une colonne par image, cases de la taille du truc.
 

@@ -1,16 +1,16 @@
 import type { Ambiance } from './ambiance'
-import { changerEtat, croiser, former, positionOffre, vivre } from './comportement'
+import { changerEtat, croiser, former, positionOffre, trinquer, vivre } from './comportement'
 import type { Entite, OffreActive } from './entite'
 import { Alea } from './hasard'
 import { Reseau, type Lieu, type Segment } from './reseau'
-import { GALERIE, SOL, type Contexte, type DefTruc, type Offre, type Place, type PlanVille, type Zone } from './types'
+import { GALERIE, SOL, VOIE, type Contexte, type DefTruc, type Offre, type Place, type PlanVille, type Zone } from './types'
 
 export const PAS = 1 / 60
 
 interface Reglage extends Partial<Place> { x?: number; y?: number; z?: number; lieu?: Lieu | null; altitude?: number; plan?: PlanVille; zone?: Zone }
 
-/** Un plan éloigné défile moins vite, en largeur comme en hauteur. */
-export const PARALLAXE: Record<PlanVille, { x: number; y: number }> = { rue: { x: 1, y: 1 }, 'ciel-moyen': { x: 0.65, y: 0.85 }, 'ciel-lointain': { x: 0.32, y: 0.65 } }
+/** Un plan éloigné défile moins vite, en largeur comme en hauteur. L'horizon, lui, ne défile pas. */
+export const PARALLAXE: Record<PlanVille, { x: number; y: number }> = { rue: { x: 1, y: 1 }, 'ciel-moyen': { x: 0.65, y: 0.85 }, 'ciel-lointain': { x: 0.32, y: 0.65 }, horizon: { x: 0, y: 0.3 } }
 
 /** La ville simulée. Ne sait rien de l'affichage. */
 export class Monde {
@@ -44,7 +44,7 @@ export class Monde {
       pose: Object.keys(truc.apparence.poses ?? {})[0] ?? 'debout', tPose: alea.entre(0, 5), tImmobile: 0,
       vitesse: vitesse ? alea.entre(...vitesse) : 0, allure: 1, marques: new Set(), reactions: [],
       lieu: r.lieu ?? null, route: [], dx: 0, dy: 0, profondeur: Math.round(alea.entre(...(truc.apparition.profondeur ?? [5, 26]))), altitude: r.altitude ?? 0,
-      cible: null, utilise: false, tTrajet: 0,
+      cible: null, utilise: false, tTrajet: 0, poseOffre: undefined, geste: null, gesteApres: 0,
       meneur: null, compagnon: null, bavarde: null, bavardeApres: 0,
     }
     if (e.lieu) {
@@ -87,9 +87,11 @@ export class Monde {
     const { ou, altitude } = truc.apparition
     const zone = alea.choisir(ou)
     if (truc.deplacement?.mode === 'vol') {
-      const plan: PlanVille = zone === 'ciel-lointain' || zone === 'ciel-moyen' ? zone : 'rue'
-      const alt = Math.round(alea.entre(...(altitude ?? [25, 70])))
-      return this.ajouter(truc, cle, { x: x ?? alea.entre(0, this.largeur), y: alt, altitude: alt, z: -1, plan, zone })
+      const plan: PlanVille = zone === 'voie' ? 'ciel-lointain' : zone === 'ciel-lointain' || zone === 'ciel-moyen' || zone === 'horizon' ? zone : 'rue'
+      const alt = zone === 'voie' ? VOIE : Math.round(alea.entre(...(altitude ?? [25, 70])))
+      // À l'horizon, la largeur de la ville est celle de l'écran : on reste loin des bords.
+      const ou = zone === 'horizon' ? alea.entre(0.3, 0.7) * this.largeur : (x ?? alea.entre(0, this.largeur))
+      return this.ajouter(truc, cle, { x: ou, y: alt, altitude: alt, z: -1, plan, zone })
     }
     const types = this.reseau.aretes.map((a) => a.type)
     const type = ou.filter((z) => (types as string[]).includes(z))
@@ -113,6 +115,16 @@ export class Monde {
     return venus
   }
 
+  /** Donne à `n` exemplaires quelqu'un à suivre, parmi ceux qui sont seuls. */
+  attacher(truc: DefTruc, n: number, cle: (i: number) => string) {
+    for (let i = 0; i < n; i++) {
+      const seuls = this.entites.filter((e) => e.lieu && !e.partant && !e.meneur && !e.compagnon && e.truc !== truc && e.truc.etiquettes?.includes(truc.apparition.avec!))
+      if (!seuls.length) return
+      const e = this.faireVenir(truc, cle(i))
+      if (e) former(this, new Alea(this.graine, 'maitre', truc.id, cle(i)).choisir(seuls), e)
+    }
+  }
+
   /** Fait passer le temps, par petits pas toujours égaux. */
   avancer(dt: number) {
     for (this.reste += Math.min(dt, 0.25); this.reste >= PAS; this.reste -= PAS) this.pas()
@@ -124,11 +136,16 @@ export class Monde {
     this.contexte = this.ambiance.contexte
     for (const v of this.visiteurs)
       if ((v.dans -= PAS) <= 0) {
+        if (v.truc.apparition.quand && !v.truc.apparition.quand(this.contexte)) { v.dans = 5; continue }
         v.dans = v.alea.entre(...v.truc.apparition.toutesLes!)
         if (this.entites.filter((e) => e.truc === v.truc).length < (v.truc.apparition.max ?? 1)) this.faireVenir(v.truc, `v${this.numero}`)
       }
     for (const e of this.entites) vivre(this, e, PAS)
-    if (++this.tours % 12 === 0) croiser(this)
+    if (++this.tours % 12 === 0) {
+      croiser(this)
+      trinquer(this, PAS * 12)
+      this.ambiance.fete = this.entites.some((e) => e.truc.fete && !e.partant)
+    }
     if (this.entites.some((e) => e.partant && e.opacite <= 0)) {
       const partis = new Set(this.entites.filter((e) => e.partant && e.opacite <= 0))
       this.entites = this.entites.filter((e) => !partis.has(e))

@@ -1,5 +1,5 @@
 import type { Alea } from '@/moteur/hasard'
-import type { Vue } from '@/moteur/types'
+import type { Geste, Pose, Vue } from '@/moteur/types'
 import type { Pinceau } from '@/rendu/pinceau'
 import { CHEVEUX, nuance, PEAUX } from './couleurs'
 
@@ -12,6 +12,14 @@ const PROPORTIONS: Record<string, Proportions> = {
 }
 /** Les styles proposés, à déclarer dans `apparence.styles`. Le premier est celui d'origine. */
 export const STYLES_PERSONNE = [{ id: 'elances', nom: 'Élancés' }, { id: 'detailles', nom: 'Détaillés' }, { id: 'manga', nom: 'Manga' }]
+
+/** Les poses que `dessinerPersonne` sait dessiner, à déclarer dans `apparence.poses`. */
+export const POSES_PERSONNE: Record<string, Pose> = {
+  debout: {}, marcher: { images: 4, ips: 6 }, courir: { images: 4, ips: 7 }, assis: { images: 2, ips: 1.5 }, jouer: { images: 2, ips: 5 }, dos: { images: 4, ips: 0.9 }, parler: { images: 8, ips: 2 },
+  trinquer: { images: 6, ips: 3 }, fumer: { images: 8, ips: 1.3, si: (moi: Personne) => moi.fumeur }, ecouter: { images: 4, ips: 3 }, admirer: { images: 4, ips: 0.6 },
+}
+/** Entre voisins de comptoir : la durée correspond aux 6 images de la pose. */
+export const TRINQUER: Geste = { pose: 'trinquer', duree: 2, toutesLes: 7 }
 
 const HAUTS = ['#e0465f', '#3f7fe0', '#8a5ad6', '#2fae8a', '#e8a23a', '#e4e2ee', '#4a4f78', '#d87aa8', '#6fa8c8', '#7a8a4a']
 const BAS = ['#3a4270', '#4a5a90', '#5a4a78', '#35354c', '#7a6a58', '#8890b0']
@@ -28,19 +36,21 @@ export const tirerPersonne = (a: Alea) => ({
   sac: a.selonPoids({ rien: 4, dos: 1.5, bandouliere: 1.3, courses: 1 }),
   chaussures: a.choisir(['#f4f2ff', '#e0465f', '#2a2436', '#6a4630', '#ffcf4a']), neon: a.choisir(NEON),
   taille: a.choisir([-1, 0, 0, 1]), parapluie: a.choisir(['#e0465f', '#4a8af0', '#ffcf4a', '#b0e0ff', '#5cbf8a', '#3a3a5a']),
+  fumeur: a.chance(0.3),
 })
 export type Personne = ReturnType<typeof tirerPersonne>
 
 /** Dessine une personne dans le style de la vue. Pieds à y = 21, milieu à x = 7 (taille conseillée : 14 × 22). */
-export function dessinerPersonne(p: Pinceau, m: Personne, { pose, image, marques, style }: Vue) {
+export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, m: Personne, { pose, image, marques, style }: Vue) {
   const s = PROPORTIONS[style] ?? PROPORTIONS.elances!
   const marche = pose === 'marcher' || pose === 'courir', court = pose === 'courir'
-  const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis'
+  const trinque = pose === 'trinquer', admire = pose === 'admirer'
+  const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis' || trinque
   const ampleur = marche ? [2, 0, -2, 0][image]! : 0
   const j = s.j + (s.j > 5 ? m.taille : 0)
-  const hanche = assis ? 15 - image : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
-  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0)
-  const menton = haut - s.cou, ht = menton - s.th
+  const hanche = assis ? 15 - (trinque ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
+  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0)
+  const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : 0), ht = menton - s.th
   const costume = m.tenue === 'costume', robe = m.tenue === 'robe', yukata = m.tenue === 'yukata', manteau = m.tenue === 'manteau'
   const tissu = costume ? nuance(m.bas, -0.25) : m.haut, clair = nuance(tissu, 0.28), sombre = nuance(tissu, -0.3)
   const bas = costume ? tissu : m.bas, peauS = nuance(m.peau, -0.22), chv = m.cheveux, chvC = nuance(chv, 0.25), chvS = nuance(chv, -0.3)
@@ -118,7 +128,8 @@ export function dessinerPersonne(p: Pinceau, m: Personne, { pose, image, marques
   if (m.sac === 'bandouliere') { for (let i = 0; i < s.b - 1; i++) B(Math.round(((s.bl - 1) * (s.b - 2 - i)) / (s.b - 2)), i, 1, 1, '#4a3428'); p.rect(bx - 1, hanche - 2, 3, 3, '#7a5238'); p.rect(bx - 1, hanche - 2, 3, 1, '#a87850') }
 
   // --- Bras proche
-  const parapluie = marques.has('parapluie') && !dos, parle = pose === 'parler' && image < 4
+  const parapluie = marques.has('parapluie') && !dos && !trinque, parle = pose === 'parler' && image < 4
+  const fume = pose === 'fumer' && !parapluie, epaule = bx + 2, manche = nuance(tissu, -0.14)
   if (dos) {
     const leveD = pose === 'dos' ? (image === 1 ? 3 : 0) : pose === 'jouer' ? 1 + image : assis ? image : 0
     for (const [x, l] of [[bx - 1, pose === 'jouer' ? 2 - image : 0], [bx + s.bl, leveD]] as const) {
@@ -128,7 +139,24 @@ export function dessinerPersonne(p: Pinceau, m: Personne, { pose, image, marques
     }
   } else if (parapluie || (parle && image % 2)) {
     p.rect(bx + 2, haut + 2, 2, 2, sombre); p.rect(bx + 3, haut + 3, 4, 2, nuance(tissu, -0.14)); p.rect(bx + 7, haut + 1, 1 + (parapluie ? 1 : 0), 2, m.peau)
-  } else if (parle) { p.rect(bx + 2, haut + 2, 2, 3, sombre); p.rect(bx + 3, haut + 4, 3, 1, nuance(tissu, -0.14)); p.rect(bx + 6, haut + 4, 1, 1, m.peau) }
+  } else if (trinque) {
+    // Le verre se lève, touche celui du voisin, puis on boit.
+    const boit = image === 4, leve = [2, 0, 0, 0, 0, 3][image]!, vx = boit ? tx + s.tl : 12, vy = boit ? menton - 3 : haut + leve - 2
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, haut + 2 + (leve >> 1), boit ? 4 : 11 - epaule, 2, manche)
+    p.rect(vx - 1, vy + 3, 2, 2, m.peau)
+    p.brille(vx, vy, 3, 4, '#d8f0ff'); p.brille(vx, vy + 1, 3, 2, m.neon)
+    if (image === 2) for (const [x, y] of [[14, -3], [15, -5], [12, -5], [15, -1]]) p.brille(x!, haut + y!, 1, 1, '#fff6c8')
+  } else if (fume) {
+    const bouche = image < 2, by = menton - 2, mx = tx + s.tl
+    if (bouche) { p.rect(epaule, haut + 2, 2, 3, sombre); p.rect(epaule + 1, haut + 3, 4, 2, manche); p.rect(mx, by + 1, 1, haut + 3 - by, m.peau); p.rect(mx, by, 2, 1, '#f4f2ff'); p.brille(mx + 2, by, 1, 1, '#ff7a3a') }
+    else { bras(bx + 1, 2, false); p.rect(bx + 4, haut + s.b - 1, 2, 1, '#f4f2ff'); p.brille(bx + 6, haut + s.b - 1, 1, 1, '#e0562a') }
+    // Elle souffle, et la fumée s'effiloche.
+    if (image >= 2 && image < 6) { const k = image - 2; p.rect(mx + 1 + k * 2, by - k * 2, 2 + (k >> 1), 1 + (k ? 1 : 0), ['#e4e2eee0', '#e4e2eeb0', '#e4e2ee80', '#e4e2ee48'][k]!) }
+  } else if (admire && image % 4 === 1) {
+    // Le doigt vers le ciel
+    p.rect(epaule, haut + 1, 2, 2, sombre); for (let k = 0; k < 4; k++) p.rect(bx + 3 + k, haut + 1 - k, 2, 2, manche); p.rect(bx + 7, haut - 4, 1, 2, m.peau)
+  } else if (pose === 'ecouter' && image > 1) { p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, haut + 3, image === 2 ? 3 : 4, 2, manche); p.rect(bx + (image === 2 ? 6 : 7), haut + 2, 1, 2, m.peau) }
+  else if (parle) { p.rect(bx + 2, haut + 2, 2, 3, sombre); p.rect(bx + 3, haut + 4, 3, 1, nuance(tissu, -0.14)); p.rect(bx + 6, haut + 4, 1, 1, m.peau) }
   else {
     bras(bx + 1, balance, false)
     if (m.sac === 'courses') { const x = bx + 1 + Math.trunc(balance / 2); p.rect(x, hanche, 1, 1, '#d8d8ea'); p.rect(x - 1, hanche + 1, 4, 4, '#f4f2ff'); p.rect(x - 1, hanche + 2, 4, 1, m.neon); p.rect(x - 1, hanche + 4, 4, 1, '#b8b4d0') }
@@ -156,7 +184,7 @@ export function dessinerPersonne(p: Pinceau, m: Personne, { pose, image, marques
   } else {
     // Ombre de la mâchoire, oreille, yeux, joue
     T(0, th - 1, tl, 1, peauS)
-    const yo = grand ? 3 : 2, xo = tl - 2
+    const yo = (grand ? 3 : 2) - (admire ? 1 : 0), xo = tl - 2
     const oeil = '#241c2c'
     if (grand) { T(xo, yo, 1, 2, oeil); T(xo - 3, yo, 1, 2, oeil); T(xo + 1, yo + 2, 1, 1, '#e88a8a'); T(xo - 4, yo + 2, 1, 1, '#e88a8a') }
     else { T(xo, yo, 1, 1, oeil); T(xo - 2, yo, 1, 1, oeil); T(xo + 1, yo + 1, 1, 1, nuance(m.peau, 0.2)) }

@@ -1,4 +1,4 @@
-import { definirTruc, enseigne, type Offre } from '@/kit'
+import { definirTruc, enseigne, TRINQUER, type Offre } from '@/kit'
 
 const H = 48
 const BOUTEILLES = ['#5cff9d', '#ffb03a', '#4de8ff', '#ff6a8a', '#d8b0ff', '#fff0b0']
@@ -28,8 +28,8 @@ export default definirTruc({
   taille: (moi) => ({ l: moi.l, h: H }),
 
   offre: (moi) => [
-    ...moi.sieges.map((x): Offre => ({ service: 'verre', x, y: H, pour: ['humain'], pose: 'assis' })),
-    ...(moi.coin === null ? [] : [5, 23].map((dx): Offre => ({ service: 'point-de-vue', x: moi.coin! + dx, y: H, pour: ['humain'], pose: 'debout' }))),
+    ...moi.sieges.map((x): Offre => ({ service: 'verre', x, y: H, pour: ['humain'], pose: 'assis', attrait: 2, geste: TRINQUER })),
+    ...(moi.coin === null ? [] : [5, 23].map((dx): Offre => ({ service: 'point-de-vue', x: moi.coin! + dx, y: H, pour: ['humain'], pose: { debout: 3, fumer: 2 } }))),
   ],
   eclaire: (moi) => [{ x: moi.l / 2, y: H, rayon: moi.l * 0.7, couleur: '#ffd9b0', force: 0.8 }],
 
