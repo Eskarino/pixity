@@ -383,8 +383,9 @@ export class Scene {
     const airs = Object.fromEntries((['rue', 'ciel-moyen', 'ciel-lointain'] as const).map((p, i) => [p, { ...ecl, teinte: versNombre(melangerRvb(teinte, voile(lu.moyen), i * 0.15)) }])) as Record<PlanVille, Eclairage>
     for (const e of m.entites) {
       const v = this.visuels.get(e) ?? this.ajouter(e)
+      if (!v.placer(this.versEcran(e.x, e.plan), this, this.versEcranY(0, e.plan), t)) continue
       const lum = e.fixe || e.plan !== 'rue' || ecl.lumieres < 0.02 ? airs[e.plan] : { ...ecl, teinte: this.eclairer(e, teinte, ecl.lumieres) }
-      v.maj(this.versEcran(e.x, e.plan), this, this.versEcranY(0, e.plan), lum)
+      v.eclairer(lum)
     }
     for (const v of this.vapeurs) {
       const ox = Math.round(this.versEcran(v.e.x) + v.x), oy = v.e.y - v.e.taille.h + v.y

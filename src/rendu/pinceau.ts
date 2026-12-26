@@ -15,8 +15,9 @@ export interface OptionsPiece {
 export interface Piece extends Required<OptionsPiece> { vues: Calque[]; halos: Halo[] }
 /** couleurs = éclairées par le moment de la journée ; lumiere = brille par elle-même. */
 export interface Calque { couleurs: HTMLCanvasElement; lumiere: HTMLCanvasElement | null }
-export interface Plan extends Calque { pieces: Piece[]; halos: Halo[] }
-export interface Dessin { marge: number; fond: Plan; devant: Plan | null; vapeurs: { x: number; y: number }[] }
+/** (x, y) : où poser l'image par rapport au coin du truc, une fois les bords vides coupés. */
+export interface Plan extends Calque { x: number; y: number; pieces: Piece[]; halos: Halo[] }
+export interface Dessin { fond: Plan; devant: Plan | null; vapeurs: { x: number; y: number }[] }
 
 export interface OptionsTexte { taille?: number; vertical?: boolean; brille?: boolean }
 
@@ -26,6 +27,15 @@ const toile = (l: number, h: number) => {
   c.width = Math.max(1, Math.ceil(l))
   c.height = Math.max(1, Math.ceil(h))
   return c
+}
+
+/** Partie d'une toile réellement peinte */
+interface Bords { x1: number; y1: number; x2: number; y2: number }
+/** Garde la partie peinte : autour d'un passant, la marge vide pèse vingt fois plus que lui. */
+export function cadrer({ x1, y1, x2, y2 }: Bords, l: number, h: number) {
+  const x = Math.max(0, Math.floor(x1)), y = Math.max(0, Math.floor(y1))
+  const large = Math.min(l, Math.ceil(x2)) - x, haut = Math.min(h, Math.ceil(y2)) - y
+  return large > 0 && haut > 0 ? { x, y, l: large, h: haut } : { x: 0, y: 0, l: 1, h: 1 }
 }
 
 const textes = new Map<string, HTMLCanvasElement>()
@@ -69,6 +79,7 @@ class PlanDessin {
   private lumG: CanvasRenderingContext2D | null = null
   pieces: Piece[] = []
   halos: Halo[] = []
+  private bords: Bords = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }
   constructor(private l: number, private h: number, private marge: number) {
     this.c = toile(l + 2 * marge, h + 2 * marge)
     this.g = this.prep(this.c)
@@ -87,8 +98,25 @@ class PlanDessin {
     }
     return this.lumG
   }
+  /** À appeler pour tout ce qui est peint : le reste est coupé à la fin. */
+  peint(x: number, y: number, l: number, h: number) {
+    const b = this.bords
+    b.x1 = Math.min(b.x1, x)
+    b.y1 = Math.min(b.y1, y)
+    b.x2 = Math.max(b.x2, x + l)
+    b.y2 = Math.max(b.y2, y + h)
+  }
   finir(): Plan {
-    return { couleurs: this.c, lumiere: this.lum, pieces: this.pieces, halos: this.halos }
+    const { marge: m, bords: b } = this
+    // Une pièce n'a pas de marge : rien à couper.
+    if (!m) return { x: 0, y: 0, couleurs: this.c, lumiere: this.lum, pieces: this.pieces, halos: this.halos }
+    const z = cadrer({ x1: b.x1 + m, y1: b.y1 + m, x2: b.x2 + m, y2: b.y2 + m }, this.c.width, this.c.height)
+    const couper = (c: HTMLCanvasElement) => {
+      const n = toile(z.l, z.h)
+      n.getContext('2d')!.drawImage(c, -z.x, -z.y)
+      return n
+    }
+    return { x: z.x - m, y: z.y - m, couleurs: couper(this.c), lumiere: this.lum && couper(this.lum), pieces: this.pieces, halos: this.halos }
   }
 }
 
@@ -108,6 +136,7 @@ export class Pinceau {
     const [a, b, c, d] = [Math.round(x), Math.round(y), Math.round(l), Math.round(h)]
     this.plan.g.fillStyle = couleur
     this.plan.g.fillRect(a, b, c, d)
+    this.plan.peint(a, b, c, d)
     this.plan.lumiereExistante?.clearRect(a, b, c, d)
   }
   /** Rectangle qui brille la nuit (et reste visible le jour). */
@@ -118,8 +147,10 @@ export class Pinceau {
   /** Ne se voit que la nuit, par-dessus ce qui est déjà peint. */
   lueur(x: number, y: number, l: number, h: number, couleur: string) {
     if (l <= 0 || h <= 0) return
+    const [a, b, c, d] = [Math.round(x), Math.round(y), Math.round(l), Math.round(h)]
     this.plan.lumiere.fillStyle = couleur
-    this.plan.lumiere.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.round(h))
+    this.plan.lumiere.fillRect(a, b, c, d)
+    this.plan.peint(a, b, c, d)
   }
   /** Assombrit ce qui est déjà peint : ombre portée. */
   ombre(x: number, y: number, l: number, h: number, force = 0.3) {
@@ -147,6 +178,7 @@ export class Pinceau {
   texte(texte: string, x: number, y: number, couleur: string, o: OptionsTexte = {}) {
     const img = imageTexte(texte, couleur, o.taille, o.vertical)
     this.plan.g.drawImage(img, Math.round(x), Math.round(y))
+    this.plan.peint(Math.round(x), Math.round(y), img.width, img.height)
     if (o.brille) this.plan.lumiere.drawImage(img, Math.round(x), Math.round(y))
   }
   tailleTexte(texte: string, o: OptionsTexte = {}): { l: number; h: number } {
@@ -156,6 +188,7 @@ export class Pinceau {
   /** Copie un morceau d'image (planches PNG). */
   image(img: CanvasImageSource, sx: number, sy: number, l: number, h: number, x = 0, y = 0, lumineuse = false) {
     ;(lumineuse ? this.plan.lumiere : this.plan.g).drawImage(img, sx, sy, l, h, x, y, l, h)
+    this.plan.peint(x, y, l, h)
   }
   /** Lueur douce autour d'une lampe. */
   halo(x: number, y: number, r: number, couleur: string, force = 0.3) {
@@ -187,6 +220,6 @@ export class Pinceau {
   }
 
   finir(): Dessin {
-    return { marge: this.marge, fond: this.fond.finir(), devant: this.avant?.finir() ?? null, vapeurs: this.vapeurs }
+    return { fond: this.fond.finir(), devant: this.avant?.finir() ?? null, vapeurs: this.vapeurs }
   }
 }

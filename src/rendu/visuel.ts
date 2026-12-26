@@ -46,14 +46,14 @@ class PlanVue extends Container {
   private pieces: PieceVue[] = []
   private textures: Texture[] = []
 
-  constructor(plan: Plan, marge: number, graine: number) {
+  constructor(plan: Plan, graine: number) {
     super()
     const tex = (c: HTMLCanvasElement) => { const t = texture(c); this.textures.push(t); return t }
     this.couleurs = this.addChild(new Sprite(tex(plan.couleurs)))
-    this.couleurs.position.set(-marge)
+    this.couleurs.position.set(plan.x, plan.y)
     if (plan.lumiere) {
       this.lumiere = this.addChild(new Sprite(tex(plan.lumiere)))
-      this.lumiere.position.set(-marge)
+      this.lumiere.position.set(plan.x, plan.y)
     }
     plan.pieces.forEach((p, i) => {
       const vues = p.vues.map((v) => ({ c: tex(v.couleurs), l: v.lumiere && tex(v.lumiere) }))
@@ -112,13 +112,18 @@ function allume(vie: Vie, phase: number, t: number, lumieres: number): number {
   return 1
 }
 
-/** L'image d'une entité : une version par pose, image et marques, dessinée une seule fois. */
+/** Secondes hors de l'écran avant d'oublier les images d'un truc qui bouge. */
+const OUBLI = 10
+
+/** L'image d'une entité : une version par pose, image et marques, gardée tant qu'on la voit. */
 export class Visuel {
   readonly fond = new Container()
   readonly devant = new Container()
   readonly vapeurs: { x: number; y: number }[]
   private vues = new Map<string, { fond: PlanVue; devant: PlanVue | null }>()
   private active = ''
+  /** Dernière fois à l'écran */
+  private vu: number | null = null
 
   constructor(readonly e: Entite, private style = '') {
     this.vapeurs = this.afficher()
@@ -135,7 +140,7 @@ export class Visuel {
     if (!v) {
       const d = dessiner(e, e.pose, image, this.style)
       vapeurs = d.vapeurs
-      v = { fond: this.fond.addChild(new PlanVue(d.fond, d.marge, e.id)), devant: d.devant && this.devant.addChild(new PlanVue(d.devant, d.marge, e.id + 5000)) }
+      v = { fond: this.fond.addChild(new PlanVue(d.fond, e.id)), devant: d.devant && this.devant.addChild(new PlanVue(d.devant, e.id + 5000)) }
       this.vues.set(cle, v)
     }
     v.fond.visible = true
@@ -150,21 +155,26 @@ export class Visuel {
     const a = this.e.truc.apparence
     if (!('styles' in a) || !a.styles) return
     this.oublier()
-    this.active = ''
   }
 
   private oublier() {
     for (const v of this.vues.values()) { v.fond.liberer(); v.devant?.liberer() }
     this.vues.clear()
+    this.active = ''
   }
 
-  /** Place le visuel à l'écran. x = position de l'entité à l'écran. */
-  maj(x: number, ecran: { largeur: number; hauteur: number }, decalageY: number, ecl: Eclairage) {
+  /** Place le visuel à l'écran. x = position de l'entité à l'écran. Rend faux s'il est hors de vue : inutile alors de l'éclairer. */
+  placer(x: number, ecran: { largeur: number; hauteur: number }, decalageY: number, t: number): boolean {
     const { e } = this, { l, h } = e.taille
     const gauche = Math.round(x - (e.fixe ? 0 : l / 2))
     const visible = e.opacite > 0 && gauche < ecran.largeur + 50 && gauche + l > -50 && e.y + decalageY > -50 && e.y - h + decalageY < ecran.hauteur + 50
     this.fond.visible = this.devant.visible = visible
-    if (!visible) return
+    if (!visible) {
+      // Sans cela, chaque passant garde toutes ses images pour toujours. Elles se redessinent s'il revient.
+      if (!e.fixe && this.vues.size && t - (this.vu ??= t) > OUBLI) this.oublier()
+      return false
+    }
+    this.vu = t
     this.afficher()
     const retourne = e.dir < 0 && !e.fixe && e.truc.apparence.miroir !== false
     for (const c of [this.fond, this.devant]) {
@@ -174,6 +184,10 @@ export class Visuel {
     }
     this.fond.zIndex = e.z
     this.devant.zIndex = e.z + 2
+    return true
+  }
+
+  eclairer(ecl: Eclairage) {
     const v = this.vues.get(this.active)!
     v.fond.maj(ecl)
     v.devant?.maj(ecl)

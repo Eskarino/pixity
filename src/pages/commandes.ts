@@ -133,12 +133,28 @@ export function montrerErreurs(erreurs: string[]) {
   if (erreurs.length) document.body.append(el('div', { className: 'erreurs', textContent: `Trucs écartés :\n${erreurs.join('\n')}` }))
 }
 
+/** Durée d'une image : 60 par seconde suffisent, même sur un écran qui en affiche 90 ou 120. */
+const IMAGE = 1000 / 60
+/** Dit s'il faut dessiner à l'instant `t` (ms). En moyenne, jamais plus de 60 fois par seconde. */
+export function cadence() {
+  let prochaine = -Infinity
+  return (t: number) => {
+    // L'écran n'est pas réglé au poil : un peu de tolérance évite de sauter des images à 60 Hz.
+    if (t < prochaine - 3) return false
+    prochaine = Math.max(prochaine + IMAGE, t)
+    return true
+  }
+}
+
 export function boucle(image: (dt: number) => void) {
   let avant = performance.now()
+  const dessiner = cadence()
   const tour = (t: number) => {
-    const dt = Math.max(0, Math.min(0.1, (t - avant) / 1000))
-    avant = t
-    image(dt)
+    if (dessiner(t)) {
+      const dt = Math.max(0, Math.min(0.1, (t - avant) / 1000))
+      avant = t
+      image(dt)
+    }
     requestAnimationFrame(tour)
   }
   requestAnimationFrame(tour)
