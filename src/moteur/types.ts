@@ -22,9 +22,10 @@ export type TypeChemin = (typeof TYPES_CHEMIN)[number]
  * - ciel : au-dessus de la rue ; ciel-moyen : juste derrière ; ciel-lointain : entre deux rangées d'immeubles du fond
  * - galerie : la passerelle elle-même, devant les façades
  * - liaison : parcelle libre qui relie la rue à une galerie
+ * - toit-libre : seul sur le toit d'un bâtiment, qui lui laisse la place et l'accès
  * - aerien : suspendu devant les façades (câbles, lanternes)
  */
-export const ZONES = ['rue', 'galerie', 'liaison', 'ciel', 'ciel-moyen', 'ciel-lointain', 'aerien', ...TYPES_CHEMIN] as const
+export const ZONES = ['rue', 'galerie', 'liaison', 'toit-libre', 'ciel', 'ciel-moyen', 'ciel-lointain', 'aerien', ...TYPES_CHEMIN] as const
 export type Zone = (typeof ZONES)[number]
 /** Profondeur à laquelle vit un truc : la rue, ou un plan du ciel derrière elle. */
 export type PlanVille = 'rue' | 'ciel-moyen' | 'ciel-lointain'
@@ -51,6 +52,8 @@ export interface Apparition {
   ou: Zone[]
   /** Bâtiment : poids face aux autres bâtiments. Autres : nombre moyen par écran (500 px) de ville. */
   frequence: number
+  /** Nombre garanti et nombre maximal, dans toute la ville. */
+  min?: number
   max?: number
   /** Bâtiment : largeurs de parcelle acceptées. Décor posé : place à garder libre, tirée au sort et transmise dans `place.largeur`. */
   largeur?: Intervalle
@@ -182,6 +185,8 @@ export interface Place {
   hauteur: number
   /** Bâtiment surmonté d'une galerie : s'arrêter net à GALERIE pixels, sans toit. */
   socle: boolean
+  /** Bâtiment : garder un toit plat, vide et accessible depuis le sol, et le déclarer dans `toitLibre`. */
+  toitLibre: boolean
   /** Bâtiment : nombre d'étages à ne pas dépasser. */
   etagesMax: number
   /** Galerie : positions des piliers. */
@@ -210,6 +215,8 @@ export interface DefTruc<D = any> {
   chemins?: (moi: D) => Chemin[]
   /** Points solides de la façade où l'on peut tendre quelque chose (câble, banderole). */
   accroches?: (moi: D) => { x: number; y: number }[]
+  /** Bâtiment : surface libre sur le toit quand `place.toitLibre` la demande. (x, y) : son bord gauche. */
+  toitLibre?: (moi: D) => { x: number; y: number; l: number } | null
   /** Ceux qui bougent retrouvent leurs couleurs dans cette lumière. Pour un truc qui ne bouge pas. */
   eclaire?: (moi: D) => Lampe[]
   recherche?: Record<string, string | Recherche>

@@ -9,8 +9,9 @@ import { enseigneVerticale, hauteurVerticale, type Enseigne } from './enseignes'
  * Un bâtiment appelle `planImmeuble` dans creer(), puis `dessinerImmeuble`, `offresImmeuble`
  * et `cheminsImmeuble`. Il lui reste à remplir `plan.boutique`, le rez-de-chaussée.
  * Le toit « dalle » est celui d'un immeuble qui porte une galerie : rien au-dessus, et un escalier pour y monter.
+ * Le toit « libre » est vide, bordé de verre, et toujours desservi par un escalier : un décor s'y installe.
  */
-export type Toit = 'terrasse' | 'tuiles' | 'gradin' | 'piste' | 'dalle'
+export type Toit = 'terrasse' | 'tuiles' | 'gradin' | 'piste' | 'dalle' | 'libre'
 
 export const ETAGE = 32
 export const REZ = GALERIE - ETAGE
@@ -44,8 +45,8 @@ export interface PlanImmeuble {
 export function planImmeuble(alea: Alea, place: Place, o: { toits?: Toit[]; etages?: [number, number]; enseignes?: string[] } = {}): PlanImmeuble {
   const l = place.largeur, [min, max] = o.etages ?? [2, 4]
   const n = place.socle ? 1 : Math.min(place.etagesMax, alea.entier(min, max))
-  const toit = place.socle ? 'dalle' : alea.choisir<Toit>(o.toits ?? ['terrasse', 'tuiles', 'gradin'])
-  const escalier = place.socle || (toit !== 'tuiles' && l >= 104 && alea.chance(0.6))
+  const toit = place.socle ? 'dalle' : place.toitLibre ? 'libre' : alea.choisir<Toit>(o.toits ?? ['terrasse', 'tuiles', 'gradin'])
+  const escalier = place.socle || place.toitLibre || (toit !== 'tuiles' && l >= 104 && alea.chance(0.6))
   const entree = alea.chance(0.5) ? 'gauche' : 'droite'
   const h = (place.socle ? 0 : HAUT) + n * ETAGE + REZ
   const cote = escalier ? CAGE : 0
@@ -130,6 +131,10 @@ export function accrochesImmeuble(b: PlanImmeuble): { x: number; y: number }[] {
     .filter(({ x, y }) => !e || x < e.x - 3 || x > e.x + 17 || y < e.y - 4 || y > e.y + hauteurVerticale(e.texte) + 4)
 }
 
+/** Surface où poser un décor sur le toit, à côté de l'arrivée de l'escalier. */
+export const toitLibreImmeuble = (b: PlanImmeuble) =>
+  b.toit === 'libre' ? { x: b.entree === 'gauche' ? CAGE + 2 : 4, y: plancher(b, b.etages.length), l: b.l - CAGE - 6 } : null
+
 /** La vitrine éclaire ceux qui passent devant. */
 export const eclaireBoutique = ({ boutique: { x, l }, h }: PlanImmeuble): Lampe[] => [{ x: x + l / 2, y: h, rayon: l * 0.7, couleur: '#ffe6cc', force: 0.75 }]
 
@@ -140,6 +145,7 @@ export function offresImmeuble(b: PlanImmeuble): Offre[] {
   if (b.escalier) for (let i = 0; i < n; i++) o.push({ service: 'logement', x: b.entree === 'gauche' ? 28 : b.l - 29, y: plancher(b, i), places: 3, pour: ['humain'], cache: true })
   else o.push({ service: 'logement', x: b.entree === 'gauche' ? 10 : b.l - 10, y: b.h, places: 4, pour: ['humain'], cache: true })
   b.etages.forEach((e, i) => e.balcons.forEach((k) => o.push({ service: 'perchoir', x: Math.round(k.x + k.l / 2), y: plancher(b, i) - 9, etiquettes: ['hauteur'], pour: ['petit'] })))
+  if (b.toit === 'libre') return o // à celui qui s'y installe d'offrir ses services
   const yP = b.toit === 'tuiles' ? yT - 17 : yT - (b.toit === 'terrasse' ? 6 : 0)
   for (const f of [0.45, 0.85]) o.push({ service: 'perchoir', x: Math.round(b.l * f), y: yP, etiquettes: ['hauteur', 'toit'], pour: ['petit'] })
   if (b.toit === 'piste') o.push({ service: 'stationnement', x: Math.round(b.l / 2), y: yT - 4, pour: ['volant'] })
@@ -298,6 +304,18 @@ function dessinerEntree(p: Pinceau, b: PlanImmeuble) {
 function dessinerToit(p: Pinceau, b: PlanImmeuble, yT: number) {
   const { l, mur } = b
   if (b.toit === 'dalle') return
+  if (b.toit === 'libre') {
+    // Garde-corps vitré : on voit ce qui se passe derrière
+    p.devant(() => {
+      p.rect(-3, yT, l + 6, 3, mur.clair)
+      p.rect(-3, yT + 3, l + 6, 1, mur.sombre)
+      p.rect(-1, yT - 9, l + 2, 9, '#a8d8f026')
+      for (let x = -1; x <= l; x += 14) p.rect(x, yT - 10, 1, 10, '#8a88b2')
+      p.rect(l, yT - 10, 1, 10, '#8a88b2')
+      p.rect(-1, yT - 10, l + 2, 1, '#d8d6ee')
+    })
+    return
+  }
   if (b.toit === 'tuiles') {
     // Toit japonais : pente courbe, rangs de tuiles, coins relevés
     const [tuile, clair, sombre] = ['#4f6a8f', '#7391b8', '#33466a']

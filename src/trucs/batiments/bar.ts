@@ -1,4 +1,4 @@
-import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, toitLibreImmeuble, type Offre } from '@/kit'
 
 export default definirTruc({
   id: 'bar',
@@ -25,6 +25,7 @@ export default definirTruc({
   ],
   chemins: cheminsImmeuble,
   accroches: accrochesImmeuble,
+  toitLibre: toitLibreImmeuble,
   eclaire: eclaireBoutique,
 
   apparence: {

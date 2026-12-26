@@ -1,4 +1,4 @@
-import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, offresImmeuble, planImmeuble, type Offre } from '@/kit'
+import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, offresImmeuble, planImmeuble, toitLibreImmeuble, type Offre } from '@/kit'
 
 const PRODUITS = ['#ff6a5a', '#ffd04a', '#5ac8a0', '#5a9cf0', '#f08ac0', '#ffffff', '#ff9a3a']
 
@@ -31,6 +31,7 @@ export default definirTruc({
   ],
   chemins: cheminsImmeuble,
   accroches: accrochesImmeuble,
+  toitLibre: toitLibreImmeuble,
   eclaire: eclaireBoutique,
 
   apparence: {

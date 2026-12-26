@@ -59,6 +59,26 @@ describe('vie de la ville', () => {
       expect(n).toBeLessThan(30)
     }
   })
+  it('chaque ville a un à trois bars en rooftop, où l’on monte boire un verre', () => {
+    let combien = 0
+    for (let graine = 1; graine <= 8; graine++) {
+      const galeries = graine % 2 ? 'aucune' : 'beaucoup'
+      const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS), galeries), bars = m.entites.filter((e) => e.truc.id === 'bar-rooftop')
+      expect(bars.length).toBeGreaterThanOrEqual(1)
+      expect(bars.length).toBeLessThanOrEqual(3)
+      combien += bars.length
+      const trajets = m.reseau.explorer(m.reseau.plusProche(0, SOL, ['trottoir'])!, ['trottoir', 'escalier', 'toit', 'ascenseur'])
+      for (const o of m.offres) if (bars.includes(o.proprio)) {
+        const p = m.positionOffre(o), acces = m.reseau.plusProche(p.x, p.y, ['trottoir', 'escalier', 'toit', 'ascenseur'])!
+        expect(Math.abs(m.reseau.position(acces).y - p.y)).toBeLessThan(2)
+        expect(trajets.coutVers(acces)).toBeLessThan(Infinity)
+      }
+    }
+    expect(combien / 8).toBeLessThan(2)
+    const m = ville(42), clients = new Set()
+    passer(m, 90, () => { for (const e of m.entites) if (e.utilise && e.cible!.proprio.truc.id === 'bar-rooftop') clients.add(e) })
+    expect(clients.size).toBeGreaterThan(0)
+  })
   it('personne ne se téléporte', () => {
     const m = ville(5)
     const avant = new Map(m.entites.map((e) => [e, [e.x, e.y]]))

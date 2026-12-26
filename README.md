@@ -88,6 +88,10 @@ export default definirTruc({
 
 `largeur: [17, 54]` réserve à un décor une place de cette largeur, tirée au sort et transmise dans `place.largeur`, sans gêner portes, sièges ni pieds d'escalier (voir `distributeur.ts`).
 
+`toit-libre` installe un décor sur le toit d'un immeuble (voir `bar-rooftop.ts`). Le bâtiment choisi reçoit `place.toitLibre` : il garde un toit plat, vide, desservi par un escalier, et déclare sa surface dans `toitLibre`. Avec `planImmeuble` et `toitLibreImmeuble`, c'est automatique. Le décor reçoit la largeur disponible dans `place.largeur`.
+
+`min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre.
+
 `espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard (voir `lampadaire.ts`).
 
 `tendu: [55, 190]`, avec `aerien`, tend le truc entre les `accroches` de deux bâtiments distants de 55 à 190 pixels. `creer` reçoit la distance (`place.largeur`), le `denivele` et le `degagement` sous le câble ; `tendreCable`, `yCable` et `crochet` s'occupent du reste (voir `cables-lanternes.ts`).

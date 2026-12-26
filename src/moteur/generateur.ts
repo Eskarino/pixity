@@ -58,6 +58,18 @@ function suites(niveaux: number[], niveau: number): [number, number][] {
   return liste
 }
 
+/** Qui s'installe sur quel toit. Ne dépend pas des galeries : le bâtiment choisi est toujours celui du haut. */
+function surLesToits(m: Monde, trucs: DefTruc[], parcelles: number): Map<number, DefTruc> {
+  const pris = new Map<number, DefTruc>()
+  for (const t of trucs) {
+    if (!t.apparition.ou.includes('toit-libre')) continue
+    const note = (i: number) => hacher(m.graine, 'toit', t.id, i)
+    const libres = Array.from({ length: parcelles }, (_, i) => i).filter((i) => !pris.has(i)).sort((a, b) => note(a) - note(b))
+    for (const i of libres.slice(0, nombre(m, t))) pris.set(i, t)
+  }
+  return pris
+}
+
 /** Les bâtiments hors galerie sont les mêmes quel que soit le réglage `galeries`. */
 export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambiance, galeries: Galeries = 'aucune', foule = 1): Monde {
   // 1. Les parcelles : elles ne dépendent que de la graine.
@@ -75,33 +87,36 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   const batiments = trucs.filter((t) => t.categorie === 'batiment' && t.apparition.ou.includes('rue'))
   const superposables = batiments.filter((t) => t.apparition.superposable)
   const compte = new Map<DefTruc, number>()
-  const batir = (cle: string, p: Parcelle, candidats: DefTruc[], r: { y?: number; socle?: boolean; etagesMax?: number } = {}) => {
+  const batir = (cle: string, p: Parcelle, candidats: DefTruc[], r: { y?: number; socle?: boolean; etagesMax?: number } = {}, locataire?: DefTruc) => {
     const t = concours(graine, cle, candidats.filter((t) => {
       const [min, max] = t.apparition.largeur ?? [0, Infinity]
-      return p.l >= min && p.l <= max && (compte.get(t) ?? 0) < (t.apparition.max ?? Infinity)
+      return p.l >= min && p.l <= max && (compte.get(t) ?? 0) < (t.apparition.max ?? Infinity) && (!locataire || t.toitLibre)
     }))
     if (!t) return
     compte.set(t, (compte.get(t) ?? 0) + 1)
-    m.ajouter(t, cle, { x: p.x, largeur: p.l, zone: 'rue', ...r })
+    const e = m.ajouter(t, cle, { x: p.x, largeur: p.l, zone: 'rue', ...r, toitLibre: !!locataire })
+    const toit = locataire && t.toitLibre!(e.moi)
+    if (toit) m.ajouter(locataire, cle, { x: e.x + toit.x, y: e.y - e.taille.h + toit.y, z: 0.5, largeur: toit.l, zone: 'toit-libre' })
   }
+  const locataires = surLesToits(m, trucs, parcelles.length)
   const passerelles = trucs.filter((t) => t.apparition.ou.includes('galerie'))
   const liaisons = trucs.filter((t) => t.apparition.ou.includes('liaison'))
   const niveaux = relief(graine, parcelles.length, passerelles.length && superposables.length ? galeries : 'aucune')
   // Une longue galerie laisse une parcelle ouverte, où passe un ascenseur : au milieu du plateau le plus haut.
   const ouvertes = new Set<number>()
   if (liaisons.length) for (const [a, b] of suites(niveaux, 1)) {
-    const milieux = niveaux.map((_, i) => i).filter((i) => i > a && i < b && niveaux[i - 1] === niveaux[i] && niveaux[i + 1] === niveaux[i])
+    const milieux = niveaux.map((_, i) => i).filter((i) => i > a && i < b && !locataires.has(i) && niveaux[i - 1] === niveaux[i] && niveaux[i + 1] === niveaux[i])
     if (milieux.length) ouvertes.add(milieux.reduce((x, y) => (niveaux[y]! > niveaux[x]! ? y : x)))
   }
   parcelles.forEach((p, i) => {
     const haut = niveaux[i]!
-    if (!haut) return batir(`parcelle${i}`, p, batiments)
+    if (!haut) return batir(`parcelle${i}`, p, batiments, {}, locataires.get(i))
     if (ouvertes.has(i)) {
       m.ajouter(concours(graine, `liaison${i}`, liaisons)!, `parcelle${i}`, { x: p.x, largeur: p.l, hauteur: haut * GALERIE, zone: 'liaison' })
       return
     }
     for (let k = 0; k <= haut; k++)
-      batir(k ? `galerie${i}${k > 1 ? `-${k}` : ''}` : `parcelle${i}`, p, superposables, { y: SOL - k * GALERIE, ...(k < haut ? { socle: true } : { etagesMax: ETAGES_MAX[haut] }) })
+      batir(k ? `galerie${i}${k > 1 ? `-${k}` : ''}` : `parcelle${i}`, p, superposables, { y: SOL - k * GALERIE, ...(k < haut ? { socle: true } : { etagesMax: ETAGES_MAX[haut] }) }, k < haut ? undefined : locataires.get(i))
   })
   // Les passerelles, en un tronçon par parcelle : rien de plus large qu'un immeuble, sinon la boucle de la ville se voit.
   for (const k of [1, 2]) for (const [a, b] of suites(niveaux, k)) {
@@ -147,13 +162,13 @@ const humain = (t: DefTruc) => !!t.etiquettes?.includes('humain')
 function nombre(m: Monde, t: DefTruc, foule = 1): number {
   const moyenne = (t.apparition.frequence * m.largeur) / ECRAN
   const n = Math.floor(moyenne + new Alea(m.graine, 'nombre', t.id).suivant())
-  return Math.round(Math.min(n, t.apparition.max ?? Infinity) * (humain(t) ? foule : 1))
+  return Math.round(Math.min(Math.max(n, t.apparition.min ?? 0), t.apparition.max ?? Infinity) * (humain(t) ? foule : 1))
 }
 
 function poserDecors(m: Monde, t: DefTruc) {
   const alea = new Alea(m.graine, 'decor', t.id)
   const { altitude, profondeur, largeur } = t.apparition
-  const zones = t.apparition.ou.filter((z) => !['rue', 'galerie', 'liaison'].includes(z))
+  const zones = t.apparition.ou.filter((z) => !['rue', 'galerie', 'liaison', 'toit-libre'].includes(z))
   if (!zones.length) return
   if (t.apparition.espacement) {
     const n = Math.max(1, Math.round(m.largeur / t.apparition.espacement)), [min, max] = profondeur ?? [2, 6]

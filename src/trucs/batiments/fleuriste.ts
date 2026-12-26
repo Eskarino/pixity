@@ -1,4 +1,4 @@
-import { accrochesImmeuble, auvent, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, type Offre, type Pinceau } from '@/kit'
+import { accrochesImmeuble, auvent, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, offresImmeuble, planImmeuble, toitLibreImmeuble, type Offre, type Pinceau } from '@/kit'
 
 const FLEURS = ['#ff6a8a', '#ffd04a', '#ffffff', '#c88aff', '#ff9a4a', '#ff5ce1', '#8ab8ff']
 
@@ -25,6 +25,7 @@ export default definirTruc({
   ],
   chemins: cheminsImmeuble,
   accroches: accrochesImmeuble,
+  toitLibre: toitLibreImmeuble,
   eclaire: eclaireBoutique,
 
   apparence: {
