@@ -124,3 +124,22 @@ it('le feu d’artifice attend une nuit claire, et la foule lève la tête sans 
   expect(r.vu).toBe(1)
   expect(r.admirent).toBeGreaterThan(20)
 }, 60000)
+
+it('chaque ville a une rave sur un toit : on y danse la nuit, jamais en plein jour', () => {
+  const essai = (graine: number, moment: string) => {
+    const m = genererVille(graine, trucs, new Ambiance(MOMENTS, METEOS, moment, 'beau'), 'quelques', 2), raves = des(m, 'rave')
+    expect(raves.length).toBe(1)
+    let max = 0, avant: unknown[] = []
+    passer(m, 240, () => {
+      const la = m.entites.filter((e) => e.utilise && e.cible!.def.service === 'danse')
+      // La pose vient un pas après l'arrivée.
+      for (const e of la) if ((avant.includes(e) && e.pose !== 'danser') || Math.abs(e.y - raves[0]!.y) > 1 || e.y > SOL - 60) throw new Error(`${e.pose} à ${e.y}, rave à ${raves[0]!.y}`)
+      avant = la
+      max = Math.max(max, la.length)
+    })
+    expect(raves[0]!.marques.has('ouverte')).toBe(moment === 'nuit')
+    return max
+  }
+  for (const graine of [1, 7, 42]) expect(essai(graine, 'nuit')).toBeGreaterThan(4)
+  expect(essai(42, 'jour')).toBe(0)
+}, 60000)

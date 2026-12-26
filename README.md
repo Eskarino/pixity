@@ -90,7 +90,7 @@ export default definirTruc({
 
 `largeur: [17, 54]` réserve à un décor une place de cette largeur, tirée au sort et transmise dans `place.largeur`, sans gêner portes, sièges ni pieds d'escalier (voir `distributeur.ts`).
 
-`toit-libre` installe un décor sur le toit d'un immeuble (voir `bar-rooftop.ts`). Le bâtiment choisi reçoit `place.toitLibre` : il garde un toit plat, vide, desservi par un ascenseur, et déclare sa surface dans `toitLibre`. Avec `planImmeuble` et `toitLibreImmeuble`, c'est automatique. Le décor reçoit la largeur disponible dans `place.largeur`.
+`toit-libre` installe un décor sur le toit d'un immeuble (voir `bar-rooftop.ts` et `rave.ts`). Le bâtiment choisi reçoit `place.toitLibre` : il garde un toit plat, vide, desservi par un ascenseur, et déclare sa surface dans `toitLibre`. Avec `planImmeuble` et `toitLibreImmeuble`, c'est automatique. Le décor reçoit la largeur disponible dans `place.largeur`.
 
 `min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre.
 
@@ -113,7 +113,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `danse`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
