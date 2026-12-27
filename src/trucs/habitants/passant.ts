@@ -20,14 +20,13 @@ export default definirTruc({
     reverie: { service: 'point-de-vue', rayon: 900 },
     abri: { service: 'abri', rayon: 250 },
     ecoute: { service: 'spectacle', rayon: 260 },
-    fievre: { service: 'danse', rayon: 1100 },
   },
 
   deplacement: { mode: 'chemins', vitesse: [9, 20], emprunte: ['trottoir', 'escalier', 'toit', 'ascenseur'] },
   comportement: {
     depart: 'flaner',
     etats: {
-      flaner: { action: 'marcher', duree: [10, 35], puis: { flaner: 3, observer: 3, manger: 2.5, jouer: 1.5, acheter: 3.5, boire: 1.5, rentrer: 1.5, rever: 1.5, ecouter: 2.5, danser: 3.5 } },
+      flaner: { action: 'marcher', duree: [10, 35], puis: { flaner: 3, observer: 3, manger: 2.5, jouer: 1.5, acheter: 3.5, boire: 1.5, rentrer: 1.5, rever: 1.5, ecouter: 2.5 } },
       observer: { action: 'attendre', duree: [2, 6], puis: 'flaner' },
       manger: { action: 'utiliser', besoin: 'faim', duree: [15, 40], puis: 'flaner' },
       jouer: { action: 'utiliser', besoin: 'amusement', duree: [12, 35], puis: 'flaner' },
@@ -36,7 +35,6 @@ export default definirTruc({
       rentrer: { action: 'utiliser', besoin: 'repos', duree: [15, 45], puis: 'flaner' },
       rever: { action: 'utiliser', besoin: 'reverie', duree: [12, 30], puis: 'flaner' },
       ecouter: { action: 'utiliser', besoin: 'ecoute', duree: [14, 40], puis: 'flaner' },
-      danser: { action: 'utiliser', besoin: 'fievre', duree: [90, 200], puis: 'flaner', sinon: 'observer' },
       admirer: { action: 'attendre', pose: 'admirer', duree: [9, 22], puis: 'flaner' },
       abriter: { action: 'utiliser', besoin: 'abri', duree: [15, 40], puis: { flaner: 1, rentrer: 2 } },
     },

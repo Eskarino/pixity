@@ -16,7 +16,7 @@ export const STYLES_PERSONNE = [{ id: 'elances', nom: 'Élancés' }, { id: 'deta
 /** Les poses que `dessinerPersonne` sait dessiner, à déclarer dans `apparence.poses`. */
 export const POSES_PERSONNE: Record<string, Pose> = {
   debout: {}, marcher: { images: 4, ips: 6 }, courir: { images: 4, ips: 7 }, assis: { images: 2, ips: 1.5 }, jouer: { images: 2, ips: 5 }, dos: { images: 4, ips: 0.9 }, parler: { images: 8, ips: 2 },
-  trinquer: { images: 6, ips: 3 }, fumer: { images: 8, ips: 1.3, si: (moi: Personne) => moi.fumeur }, ecouter: { images: 4, ips: 3 }, admirer: { images: 4, ips: 0.6 }, danser: { images: 8, ips: 4 },
+  trinquer: { images: 6, ips: 3 }, fumer: { images: 8, ips: 1.3, si: (moi: Personne) => moi.fumeur }, ecouter: { images: 4, ips: 3 }, admirer: { images: 4, ips: 0.6 },
 }
 /** Entre voisins de comptoir : la durée correspond aux 6 images de la pose. */
 export const TRINQUER: Geste = { pose: 'trinquer', duree: 2, toutesLes: 7 }
@@ -44,12 +44,12 @@ export type Personne = ReturnType<typeof tirerPersonne>
 export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, m: Personne, { pose, image, marques, style }: Vue) {
   const s = PROPORTIONS[style] ?? PROPORTIONS.elances!
   const marche = pose === 'marcher' || pose === 'courir', court = pose === 'courir'
-  const trinque = pose === 'trinquer', admire = pose === 'admirer', danse = pose === 'danser'
+  const trinque = pose === 'trinquer', admire = pose === 'admirer'
   const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis' || trinque
   const ampleur = marche ? [2, 0, -2, 0][image]! : 0
   const j = s.j + (s.j > 5 ? m.taille : 0)
-  const hanche = assis ? 15 - (trinque ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) + (danse && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
-  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0) + (danse && image % 4 > 1 ? 1 : 0)
+  const hanche = assis ? 15 - (trinque ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
+  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0)
   const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : 0), ht = menton - s.th
   const costume = m.tenue === 'costume', robe = m.tenue === 'robe', yukata = m.tenue === 'yukata', manteau = m.tenue === 'manteau'
   const tissu = costume ? nuance(m.bas, -0.25) : m.haut, clair = nuance(tissu, 0.28), sombre = nuance(tissu, -0.3)
@@ -72,7 +72,6 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     p.rect(x + d, pied - 1, dos ? 2 : 3, 1, loin ? ch : nuance(m.chaussures, -0.15))
   }
   if (dos || assis) { jambe(bx, 0, 0, false); jambe(bx + s.bl - 2, 0, 0, false) }
-  else if (danse) { jambe(7, 1, image % 4 === 0 ? 2 : 0, true); jambe(4, -1, image % 4 === 2 ? 2 : 0, false) }
   else { jambe(7, -ampleur, image === 1 && marche ? 1 : 0, true); jambe(marche ? 6 : 4, ampleur, image === 3 && marche ? 1 : 0, false) }
 
   // --- Bras lointain
@@ -86,7 +85,7 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     if (yukata && !loin) p.rect(x - 1, haut + mi, 3, 3, a)
     p.rect(x + Math.trunc(d / 2) + (d > 0 && !loin ? 1 : 0), haut + h, l, 1, chair)
   }
-  if (!dos && !danse) bras(bx + s.bl - 1 + (marche ? 1 : 0), -balance, true)
+  if (!dos) bras(bx + s.bl - 1 + (marche ? 1 : 0), -balance, true)
 
   // --- Sac à dos et longue chevelure passent derrière
   if (!dos && m.sac === 'dos') { p.rect(bx - 2, haut + 1, 3, s.b - 2, nuance(m.neon, -0.55)); p.rect(bx - 2, haut + 1, 3, 1, nuance(m.neon, -0.3)); p.brille(bx - 2, haut + s.b - 3, 1, 1, m.neon) }
@@ -129,7 +128,7 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   if (m.sac === 'bandouliere') { for (let i = 0; i < s.b - 1; i++) B(Math.round(((s.bl - 1) * (s.b - 2 - i)) / (s.b - 2)), i, 1, 1, '#4a3428'); p.rect(bx - 1, hanche - 2, 3, 3, '#7a5238'); p.rect(bx - 1, hanche - 2, 3, 1, '#a87850') }
 
   // --- Bras proche
-  const parapluie = marques.has('parapluie') && !dos && !trinque && !danse, parle = pose === 'parler' && image < 4
+  const parapluie = marques.has('parapluie') && !dos && !trinque, parle = pose === 'parler' && image < 4
   const fume = pose === 'fumer' && !parapluie, epaule = bx + 2, manche = nuance(tissu, -0.14)
   if (dos) {
     const leveD = pose === 'dos' ? (image === 1 ? 3 : 0) : pose === 'jouer' ? 1 + image : assis ? image : 0
@@ -140,14 +139,6 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     }
   } else if (parapluie || (parle && image % 2)) {
     p.rect(bx + 2, haut + 2, 2, 2, sombre); p.rect(bx + 3, haut + 3, 4, 2, nuance(tissu, -0.14)); p.rect(bx + 7, haut + 1, 1 + (parapluie ? 1 : 0), 2, m.peau)
-  } else if (danse) {
-    // Les deux bras en l'air, puis un poing qui frappe le rythme. Assez écartés pour ne pas passer derrière la tête.
-    const chair = manches === 'courtes' ? m.peau : manche, temps = image % 2
-    for (const [x, leve] of [[Math.min(bx - 1, tx - 2), image < 4 ? 5 + temps * 2 : -2], [Math.max(bx + s.bl, tx + s.tl + 1), image < 4 ? 7 - temps * 2 : 3 + temps * 4]] as const) {
-      p.rect(Math.min(x, bx), haut + 1, Math.abs(x - bx) + 1, 2, manche)
-      if (leve > 0) { p.rect(x, haut + 1 - leve, 1, leve + 1, chair); p.rect(x, haut - leve, 1, 1, m.peau) } else p.rect(x, haut + 2, 1, 4, chair)
-      if (leve > 0 && m.sac === 'rien') p.brille(x, haut - leve - 3, 1, 3, m.neon) // bâton lumineux
-    }
   } else if (trinque) {
     // Le verre se lève, touche celui du voisin, puis on boit.
     const boit = image === 4, leve = [2, 0, 0, 0, 0, 3][image]!, vx = boit ? tx + s.tl : 12, vy = boit ? menton - 3 : haut + leve - 2
