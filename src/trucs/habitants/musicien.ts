@@ -42,7 +42,7 @@ export default definirTruc({
       p.rect(X + 13, H - 6, 1, 5, '#4a2e3a')
       for (const x of [17, 20, 22]) p.brille(X + x, H - 2, 1, 1, '#ffe27a')
       const decale = (f: 'rect' | 'brille') => (x: number, y: number, l: number, h: number, c: string) => p[f](x + X, y, l, h, c)
-      dessinerPersonne({ rect: decale('rect'), brille: decale('brille'), ombre: (x, y, l, h, f) => p.ombre(x + X, y, l, h, f) }, qui, { pose: 'ecouter', image: image % 2, marques: new Set(), style })
+      dessinerPersonne({ rect: decale('rect'), brille: decale('brille'), ombre: (x, y, l, h, f) => p.ombre(x + X, y, l, h, f) }, qui, { pose: 'ecouter', image: image % 2, marques: new Set(), style, visite: 0 })
       const y = style === 'manga' ? 14 : 11, main = [0, 1, 2, 1][image % 4]!
       if (moi.instrument === 'guitare') {
         p.rect(X + 3, y, 6, 5, bois)

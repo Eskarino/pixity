@@ -44,7 +44,7 @@ describe('atelier', () => {
       const compter = (sens: 1 | -1, moi: any) => {
         const traits: number[] = []
         const p = new Proxy({}, { get: () => (x: number) => { traits.push(x) } })
-        a.dessiner(p as any, moi, { pose, image, marques: new Set(), style: id, sens })
+        a.dessiner(p as any, moi, { pose, image, marques: new Set(), style: id, sens, visite: 0 })
         return traits
       }
       const sans = { ...e.moi, boucles: undefined }, dos = ['dos', 'assis', 'jouer'].includes(pose), n = e.moi.boucles.length

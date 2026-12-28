@@ -23,11 +23,11 @@ export async function chargerPlanches(trucs: DefTruc[]) {
 export const stylesDe = (trucs: DefTruc[]): Style[] =>
   [...new Map(trucs.flatMap((t) => ('styles' in t.apparence && t.apparence.styles) || []).reverse().map((s) => [s.id, s])).values()].reverse()
 
-export function dessiner(e: Entite, pose = e.pose, image = 0, style = ''): Dessin {
+export function dessiner(e: Entite, pose = e.pose, image = 0, style = '', visite = 0): Dessin {
   const { l, h } = e.taille, a = e.truc.apparence
   const p = new Pinceau(l, h)
   if ('png' in a) dessinerPng(p, a, pose, image, l, h)
-  else a.dessiner(p, e.moi, { pose, image, marques: e.marques, sens: a.asymetrique ? e.dir : 1, style: a.styles?.find((s) => s.id === style)?.id ?? a.styles?.[0]?.id ?? '' })
+  else a.dessiner(p, e.moi, { pose, image, marques: e.marques, sens: a.asymetrique ? e.dir : 1, style: a.styles?.find((s) => s.id === style)?.id ?? a.styles?.[0]?.id ?? '', visite })
   return p.finir()
 }
 function dessinerPng(p: Pinceau, a: ApparencePng, pose: string, image: number, l: number, h: number) {
@@ -178,7 +178,7 @@ export class Visuel {
   /** Dernière fois à l'écran */
   private vu: number | null = null
 
-  constructor(readonly e: Entite, private style = '') {
+  constructor(readonly e: Entite, private style = '', private visite = 0) {
     this.vapeurs = this.afficher()
   }
 
@@ -191,7 +191,7 @@ export class Visuel {
     if (avant) { avant.fond.visible = false; if (avant.devant) avant.devant.visible = false }
     let v = this.vues.get(cle), vapeurs: Dessin['vapeurs'] = []
     if (!v) {
-      const d = dessiner(e, e.pose, image, this.style)
+      const d = dessiner(e, e.pose, image, this.style, this.visite)
       vapeurs = d.vapeurs
       v = { fond: this.fond.addChild(new PlanVue(d.fond, e.id)), devant: d.devant && this.devant.addChild(new PlanVue(d.devant, e.id + 5000)) }
       this.vues.set(cle, v)

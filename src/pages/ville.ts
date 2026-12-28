@@ -8,6 +8,7 @@ import { Debug } from '@/rendu/debug'
 import { Scene } from '@/rendu/scene'
 import { chargerPlanches, stylesDe } from '@/rendu/visuel'
 import { bascule, boucle, choix, el, glisser, montrerErreurs, panneauRepliable, PETIT_ECRAN, rang, reglagesAmbiance } from './commandes'
+import { compterVisite } from './visite'
 import { creerMusique } from './musique'
 
 const params = new URLSearchParams(location.search)
@@ -34,6 +35,7 @@ let foule = FOULES.find((f) => f.id === params.get('passants'))?.id ?? FOULE_NOR
 /** Façons de dessiner les habitants : proposées par les trucs eux-mêmes. */
 const STYLES = stylesDe(trucs), STYLE_NORMAL = STYLES[0]?.id ?? ''
 scene.style = STYLES.find((s) => s.id === params.get('style'))?.id ?? STYLE_NORMAL
+scene.visite = compterVisite(params.get('visite'))
 /** Vrai pendant que la caméra revient en douceur au cadrage normal */
 let recadre = false
 

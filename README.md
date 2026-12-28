@@ -130,7 +130,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `lessive`, `banc`, `recueillement`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `lessive`, `banc`, `recueillement`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`, `affiche`, `film`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
@@ -199,6 +199,12 @@ Un tiers environ des rez-de-chaussée ne sont pas des commerces : hall, laverie,
 ### Un lieu sans immeuble
 
 `planEnclos` (`src/kit/enclos.ts`) sert aux jardins, aux temples et à tout ce qui vit à l'air libre. Il prend la parcelle entière, avec le ciel au-dessus. Sous une galerie, il devient une alcôve à côté de l'escalier. Il reste à dessiner dans `moi.lieu`, en tenant compte de sa hauteur `h`. `feuillage`, `banc` et `lanternePierre` aident à le remplir (voir `jardin.ts` et `temple.ts`).
+
+### Les films du cinéma
+
+Le cinéma (`cinema.ts`) est unique et toujours là. Ses affiches sont dans `FILMS` (`src/kit/films.ts`) : pour ajouter un film, y écrire son titre (14 lettres au plus), le mot de l'affiche (6 lettres au plus, sans chiffres) et son dessin de 24 × 36 pixels. Films inventés seulement.
+
+Le programme change à chaque ouverture de la page, même pour une ville déjà vue : c'est la seule exception à « même graine, même ville ». Il vient de `vue.visite`, un numéro que `dessiner` reçoit et que la simulation ignore (`src/pages/visite.ts`). `?visite=0` dans l'adresse l'impose, dans la ville comme dans le catalogue.
 
 ### Un nouveau restaurant
 

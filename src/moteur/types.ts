@@ -99,6 +99,8 @@ export interface Vue {
   sens?: 1 | -1
   /** Style de dessin choisi dans le menu, parmi `apparence.styles`. Vide si le truc n'en propose pas. */
   style: string
+  /** Change à chaque ouverture de la page, même pour une ville déjà vue. Pour le dessin seulement : la simulation n'en sait rien. */
+  visite: number
 }
 
 export interface Style { id: string; nom: string }

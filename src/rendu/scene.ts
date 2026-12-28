@@ -55,6 +55,8 @@ export class Scene {
   private agrandi = this.sortie.addChild(new Sprite(this.image))
   private monde!: Monde
   private styleActuel = ''
+  /** Transmis au dessin : voir `Vue.visite`. À donner avant de montrer la ville. */
+  visite = 0
   private visuels = new Map<Entite, Visuel>()
   /** Tout ce qui éclaire les passants, en coordonnées du monde */
   private lampes: { x: number; y: number; rayon: number; force: number; couleur: Rvb }[] = []
@@ -252,7 +254,7 @@ export class Scene {
   }
 
   private ajouter(e: Entite): Visuel {
-    const v = new Visuel(e, this.style)
+    const v = new Visuel(e, this.style, this.visite)
     const parent = { rue: this.rue, 'ciel-moyen': this.cielMoyen, 'ciel-lointain': this.cielLointain, horizon: this.horizon }[e.plan]
     parent.addChild(v.fond, v.devant)
     this.visuels.set(e, v)

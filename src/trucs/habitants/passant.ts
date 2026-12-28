@@ -22,6 +22,8 @@ export default definirTruc({
     voeu: 'recueillement',
     reverie: { service: 'point-de-vue', rayon: 900 },
     abri: { service: 'abri', rayon: 250 },
+    affiches: { service: 'affiche', rayon: 900 },
+    cinema: 'film',
     ecoute: { service: 'spectacle', rayon: 260 },
   },
 
@@ -29,7 +31,7 @@ export default definirTruc({
   comportement: {
     depart: 'flaner',
     etats: {
-      flaner: { action: 'marcher', duree: [10, 35], puis: { flaner: 3, observer: 3, manger: 2.5, jouer: 1.5, acheter: 3.5, boire: 1.5, rentrer: 1.5, rever: 1.5, ecouter: 2.5, laver: 0.8, souffler: 1.4, prier: 0.9 } },
+      flaner: { action: 'marcher', duree: [10, 35], puis: { flaner: 3, observer: 3, manger: 2.5, jouer: 1.5, acheter: 3.5, boire: 1.5, rentrer: 1.5, rever: 1.5, ecouter: 2.5, laver: 0.8, souffler: 1.4, prier: 0.9, choisirFilm: 1.2 } },
       observer: { action: 'attendre', duree: [2, 6], puis: 'flaner' },
       manger: { action: 'utiliser', besoin: 'faim', duree: [15, 40], puis: 'flaner' },
       jouer: { action: 'utiliser', besoin: 'amusement', duree: [12, 35], puis: 'flaner' },
@@ -41,6 +43,9 @@ export default definirTruc({
       laver: { action: 'utiliser', besoin: 'linge', duree: [25, 60], puis: 'flaner' },
       souffler: { action: 'utiliser', besoin: 'pause', duree: [18, 45], puis: 'flaner' },
       prier: { action: 'utiliser', besoin: 'voeu', duree: [8, 18], puis: 'flaner' },
+      // On regarde les affiches, puis on entre, ou pas
+      choisirFilm: { action: 'utiliser', besoin: 'affiches', duree: [5, 12], puis: { voirFilm: 4, flaner: 1 } },
+      voirFilm: { action: 'utiliser', besoin: 'cinema', duree: [45, 90], puis: 'flaner' },
       admirer: { action: 'attendre', pose: 'admirer', duree: [9, 22], puis: 'flaner' },
       abriter: { action: 'utiliser', besoin: 'abri', duree: [15, 40], puis: { flaner: 1, rentrer: 2 } },
     },

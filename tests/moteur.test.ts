@@ -339,7 +339,7 @@ describe('styles', () => {
     const tracer = (moi: any, pose: string, image: number, style: string, marques = new Set<string>()) => {
       const traits: unknown[][] = []
       const p = new Proxy({}, { get: () => (...args: unknown[]) => { traits.push(args) } })
-      a.dessiner(p as any, moi, { pose, image, marques, style })
+      a.dessiner(p as any, moi, { pose, image, marques, style, visite: 0 })
       for (const v of traits.flat()) {
         if (typeof v === 'number' ? !Number.isFinite(v) || Math.abs(v) > 50 : !/^#([0-9a-f]{6}|[0-9a-f]{8})$/.test(String(v))) throw new Error(`${style}, ${pose} ${image} : ${v}`)
       }

@@ -8,6 +8,7 @@ import { Debug, libelle } from '@/rendu/debug'
 import { Scene } from '@/rendu/scene'
 import { chargerPlanches, stylesDe } from '@/rendu/visuel'
 import { bascule, boucle, choix, el, glisser, montrerErreurs, reglagesAmbiance } from './commandes'
+import { compterVisite } from './visite'
 
 const params = new URLSearchParams(location.search)
 const parent = document.querySelector<HTMLElement>('#scene')!, liste = document.querySelector<HTMLElement>('#liste')!, fiche = document.querySelector<HTMLElement>('#fiche')!
@@ -17,6 +18,7 @@ await chargerPlanches(trucs)
 
 const scene = new Scene()
 await scene.demarrer(parent)
+const visite = compterVisite(params.get('visite'))
 const debug = new Debug(scene, parent)
 debug.options = { etats: true, chemins: false, offres: true }
 
@@ -63,6 +65,8 @@ function installer() {
     sujet = monde.faireVenir(truc, 'sujet', CENTRE)!
     sujet.opacite = 1
   }
+  // « Un autre » montre aussi ce qui change d'une visite à l'autre.
+  scene.visite = visite + exemplaire - 1
   scene.montrer(monde)
   scene.camera = CENTRE - scene.largeur / 2
   history.replaceState(null, '', `?truc=${truc.id}`)
