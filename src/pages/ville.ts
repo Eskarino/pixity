@@ -52,6 +52,8 @@ function generer() {
   ambiance.choisirMeteo(meteo, 0)
   scene.montrer(monde)
 }
+// L'écran de chargement doit être peint avant : la page est figée tant que la ville se construit.
+await new Promise((suite) => requestAnimationFrame(() => setTimeout(suite)))
 generer()
 scene.camera = Number(params.get('x')) || 0
 scene.zoomer(Number(params.get('vue')) || scene.vueNormale)
@@ -109,6 +111,8 @@ const glisse = glisser(scene.app.canvas, scene, () => {
   // Sur téléphone le menu couvre la ville : la toucher le referme.
   if (matchMedia(PETIT_ECRAN).matches) ouvrir(false)
 }, (e) => monde.toucher(e))
+/** Écran de chargement (`index.html`) : il s'efface une fois la première image de la ville dessinée. */
+let chargement = document.querySelector<HTMLElement>('#chargement')
 boucle((dt) => {
   if (defile && !glisse()) scene.camera += dt * 9
   if (recadre) {
@@ -126,5 +130,11 @@ boucle((dt) => {
   if (temps.textContent !== ciel) temps.textContent = ciel
   scene.dessiner(dt)
   debug.dessiner(monde)
+  if (chargement) {
+    const ecran = chargement
+    chargement = null
+    ecran.classList.add('fini')
+    setTimeout(() => ecran.remove(), 600)
+  }
 })
 if (import.meta.env.DEV) Object.assign(window, { ville: { scene, get monde() { return monde } } })

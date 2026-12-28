@@ -21,6 +21,10 @@ L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&
 
 Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là où tu vises. Certains habitants réagissent quand on clique dessus ou qu'on les touche. Le menu se replie par son en-tête ; sur téléphone, c'est une barre en haut.
 
+## L'écran de chargement
+
+Il est écrit directement dans `index.html`, pour s'afficher avant le code, et disparaît à la première image de la ville. La page est figée pendant que la ville se construit : n'y animer que `transform` et `opacity`, sinon tout s'arrête.
+
 ## La musique
 
 Elle vient de [Lofity](https://lofity.tibop.fr), chargée en direct : ce qu'on y ajoute s'entend ici sans rien changer. Elle est coupée à l'ouverture ; le haut-parleur, en haut à droite, la lance et l'arrête (absent avec `sansmenu`). Le menu permet de passer au morceau suivant. La graine de la ville choisit le premier morceau, les suivants s'enchaînent sans fin. Le titre affiché ouvre ce morceau dans Lofity. La pluie, la nuit et le brouillard changent le son : tout est dans `ecouterVille` (`src/pages/musique.ts`). Si Lofity est injoignable, la ville continue sans musique.

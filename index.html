@@ -6,9 +6,56 @@
 <meta name="theme-color" content="#0b0b24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%231b1747' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ff5ce1' d='M1 3h3v5H1z'/%3E%3Cpath fill='%234de8ff' d='M5 1h2v7H5z'/%3E%3C/svg%3E">
 <title>Pixity</title>
+<style>
+/* Écran de chargement. Tout est ici pour s'afficher avant le reste. Pendant que la ville se construit, la page est figée :
+   seules les animations de « transform » et « opacity » continuent, sur des éléments entiers (pas à l'intérieur d'un svg). */
+html { background: #0b0b24; }
+.chargement { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: linear-gradient(#0b0b24, #1d1650 75%, #35205e); color: #aaa4dc; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity 0.5s; }
+.chargement.fini { opacity: 0; pointer-events: none; }
+.chargement p { margin: 0; padding: 0 20px; text-align: center; }
+.chargement svg { display: block; shape-rendering: crispEdges; }
+.titre-pixels { width: 124px; }
+.mini-ville { position: relative; width: 288px; height: 160px; overflow: hidden; border-bottom: 4px solid #4b3fa0; }
+.mini-ville svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fenetres { animation: fenetres 3.2s ease-in-out infinite alternate; will-change: opacity; }
+.fenetres:nth-child(3) { animation-duration: 2.3s; animation-delay: -1.1s; }
+.fenetres:nth-child(4) { animation-duration: 2.7s; animation-delay: -2s; }
+.fenetres:nth-child(5) { animation-duration: 3.7s; animation-delay: -0.6s; }
+.voiture { animation: voiture 5s linear infinite; will-change: transform; }
+.avance { width: 160px; height: 8px; overflow: hidden; background: #2c2566; }
+.avance i { display: block; width: 48px; height: 100%; background: #ff5ce1; animation: avance 1.5s ease-in-out infinite alternate; will-change: transform; }
+@keyframes fenetres { from { opacity: 0.1; } to { opacity: 1; } }
+@keyframes voiture { from { transform: translateX(-12%); } to { transform: translateX(105%); } }
+@keyframes avance { from { transform: translateX(0); } to { transform: translateX(112px); } }
+@media (max-height: 340px) { .chargement { gap: 12px; } .mini-ville { width: 216px; height: 120px; } }
+@media (prefers-reduced-motion: reduce) { .voiture { display: none; } .avance i { animation-name: fenetres; width: 100%; } }
+</style>
+<script>
+// Si le lancement échoue, on le dit au lieu d'attendre sans fin.
+for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) => {
+  const c = document.querySelector('#chargement:not(.fini)')
+  if (!c || (e.target !== window && e.target.tagName !== 'SCRIPT')) return
+  c.querySelector('.avance').remove()
+  c.querySelector('p').textContent = 'La ville n’a pas réussi à se lancer. Recharge la page pour réessayer.'
+}, true)
+</script>
 </head>
 <body class="ville">
+<div id="chargement" class="chargement" role="status">
+  <svg class="titre-pixels" viewBox="0 0 31 7" aria-hidden="true"><path fill="#ffe9ff" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM7 1h1v1h-1zM7 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 0h1v1h-1zM14 0h1v1h-1zM10 1h1v1h-1zM14 1h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM17 1h1v1h-1zM17 2h1v1h-1zM17 3h1v1h-1zM17 4h1v1h-1zM17 5h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM22 1h1v1h-1zM22 2h1v1h-1zM22 3h1v1h-1zM22 4h1v1h-1zM22 5h1v1h-1zM22 6h1v1h-1zM26 0h1v1h-1zM30 0h1v1h-1zM26 1h1v1h-1zM30 1h1v1h-1zM27 2h1v1h-1zM29 2h1v1h-1zM28 3h1v1h-1zM28 4h1v1h-1zM28 5h1v1h-1zM28 6h1v1h-1z"/></svg>
+  <div class="mini-ville" aria-hidden="true">
+    <svg viewBox="0 0 72 40"><path fill='#221c52' d='M0 23h9v17H0z'/><path fill='#2c2468' d='M8 15h10v25H8z'/><path fill='#261f5a' d='M19 26h8v14H19z'/><path fill='#342a7a' d='M26 9h12v31H26z'/><path fill='#2a2262' d='M39 20h9v20H39z'/><path fill='#30276f' d='M47 13h11v27H47z'/><path fill='#241d56' d='M59 25h6v15H59z'/><path fill='#2c2468' d='M64 18h8v22H64z'/><path fill='#4b3fa0' d='M31 5h1v4h-1zM52 9h1v4h-1z'/><path fill='#ff4d6d' d='M31 4h1v1h-1zM52 8h1v1h-1z'/></svg>
+    <svg viewBox="0 0 72 40" class="fenetres"><path fill="#ffcf6e" d="M10 22h1v2h-1zM10 30h1v2h-1zM13 30h1v2h-1zM21 33h1v2h-1zM28 12h1v2h-1zM31 28h1v2h-1zM34 36h1v2h-1zM44 27h1v2h-1zM52 24h1v2h-1zM52 28h1v2h-1zM49 32h1v2h-1zM52 36h1v2h-1zM66 21h1v2h-1zM69 33h1v2h-1z"/></svg>
+    <svg viewBox="0 0 72 40" class="fenetres"><path fill="#4de8ff" d="M13 34h1v2h-1zM34 12h1v2h-1zM31 16h1v2h-1zM34 16h1v2h-1zM28 20h1v2h-1zM31 20h1v2h-1zM34 24h1v2h-1zM41 31h1v2h-1zM44 35h1v2h-1zM66 25h1v2h-1zM69 25h1v2h-1z"/></svg>
+    <svg viewBox="0 0 72 40" class="fenetres"><path fill="#ff9ad5" d="M31 24h1v2h-1zM28 28h1v2h-1zM34 28h1v2h-1zM28 32h1v2h-1zM34 32h1v2h-1zM55 16h1v2h-1zM55 20h1v2h-1zM55 24h1v2h-1zM55 28h1v2h-1zM61 28h1v2h-1z"/></svg>
+    <svg viewBox="0 0 72 40" class="fenetres"><path fill="#ffcf6e" d="M10 18h1v2h-1zM10 26h1v2h-1zM24 33h1v2h-1zM28 36h1v2h-1zM44 23h1v2h-1zM41 27h1v2h-1zM52 20h1v2h-1zM49 36h1v2h-1zM55 36h1v2h-1zM61 36h1v2h-1zM66 33h1v2h-1z"/></svg>
+    <svg viewBox="0 0 72 40" class="voiture"><path fill="#ff5ce1" d="M0 8h7v2H0zM2 7h4v1H2z"/><path fill="#fff6c8" d="M7 8h1v1H7z"/><path fill="#4de8ff" d="M1 10h2v1H1zM4 10h2v1H4z"/></svg>
+  </div>
+  <div class="avance" aria-hidden="true"><i></i></div>
+  <p>La ville s’éveille…</p>
+</div>
 <main id="scene" class="scene" aria-label="Ville animée en pixel art"></main>
+<noscript><style>.chargement { display: none; }</style>Pixity a besoin de JavaScript pour fonctionner.</noscript>
 <script type="module" src="/src/pages/ville.ts"></script>
 </body>
 </html>

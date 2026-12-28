@@ -38,7 +38,7 @@ Les styles de Lofity sont indépendants : à faire n'importe quand.
 - Moyen, avec « une vie pour chacun » : la fenêtre s'allume quand son habitant rentre, et c'est lui qu'on voit.
 
 ### Performances sur téléphone
-Au démarrage, la ville met 5 à 10 secondes à apparaître (constaté par l'utilisateur le 2026-12-28). À traiter avec la grosse optimisation : mesurer d'abord ce qui prend ce temps.
+Au démarrage, la ville met 5 à 10 secondes à apparaître (constaté par l'utilisateur le 2026-12-28). Un écran de chargement fait patienter. Sur un téléphone simulé (processeur bridé 4 fois), il faut 6,5 secondes, dont 2,7 pour faire vivre la ville 20 secondes avant qu'on la découvre (`genererVille`) et 3 pour dessiner d'un coup tous les immeubles et passants. À traiter avec la grosse optimisation.
 
 Mesures du 2026-12-28, graine 42, de nuit, écran de téléphone simulé sur ordinateur, processeur bridé 6 fois (budget : 16,7 ms par image). Le travail de la carte graphique n'est pas compté.
 
