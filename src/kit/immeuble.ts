@@ -13,7 +13,7 @@ import { enseigneVerticale, hauteurVerticale, type Enseigne } from './enseignes'
  */
 export type Toit = 'terrasse' | 'tuiles' | 'gradin' | 'piste' | 'dalle' | 'libre'
 
-export const ETAGE = 32
+export const ETAGE = 40
 export const REZ = GALERIE - ETAGE
 const HAUT = 38 // place réservée au toit
 const CAGE = 36 // largeur de l'escalier extérieur, ou de l'ascenseur
@@ -194,26 +194,26 @@ export function dessinerImmeuble(p: Pinceau, b: PlanImmeuble) {
 function dessinerBaie(p: Pinceau, b: PlanImmeuble, baie: Etage['baies'][number], x: number, sol: number) {
   const { mur } = b
   const porte = baie.type === 'balcon', avance = baie.type === 'avancee'
-  const y = sol - 26, h = porte ? 25 : 16
+  const y = sol - 34, h = porte ? 33 : 24
   if (avance) {
     // Volume en saillie : il porte une ombre sur le mur, à droite et dessous
-    p.ombre(x + 23, sol - 29, 4, 28, 0.35)
+    p.ombre(x + 23, sol - 37, 4, 36, 0.35)
     p.ombre(x + 1, sol - 3, 25, 4, 0.35)
-    p.rect(x - 1, sol - 30, 24, 27, mur.clair)
-    p.rect(x + 20, sol - 30, 3, 27, mur.sombre)
-    p.rect(x - 2, sol - 31, 26, 2, mur.sombre)
+    p.rect(x - 1, sol - 38, 24, 35, mur.clair)
+    p.rect(x + 20, sol - 38, 3, 35, mur.sombre)
+    p.rect(x - 2, sol - 39, 26, 2, mur.sombre)
     p.rect(x - 1, sol - 5, 24, 2, mur.sombre)
   }
   p.rect(x + 1, y - 1, 20, h + 2, mur.sombre)
   p.piece({ x: x + 2, y, l: 18, h, vie: 'fenetre' }, (q) => {
     q.rect(0, 0, 18, h, '#5a6a98')
     q.rect(0, 0, 18, 3, '#3d4870')
-    for (let i = 0; i < 6; i++) q.rect(3 + (i >> 1), 9 - i, 2, 1, '#a9c4e6')
+    for (let i = 0; i < 8; i++) q.rect(3 + (i >> 1), 18 - i, 2, 1, '#a9c4e6')
     q.lueur(0, 0, 18, h, baie.couleur)
     q.lueur(0, h - 4, 18, 4, '#00000022')
-    if (baie.occupant) { q.lueur(5, 5, 5, 5, '#3a2430'); q.lueur(3, 10, 9, h - 10, baie.occupant) }
+    if (baie.occupant) { q.lueur(5, 9, 5, 5, '#3a2430'); q.lueur(3, 14, 9, h - 14, baie.occupant) }
     if (baie.rideau) for (const cx of [0, 13]) { q.rect(cx, 0, 5, h, '#b8a6c8'); q.lueur(cx, 0, 5, h, '#d98a4a'); q.lueur(cx + 2, 0, 1, h, '#b86a3a') }
-    for (const [cx, cy, cl, ch] of [[8, 0, 1, h], [0, 0, 18, 1]] as const) q.rect(cx, cy, cl, ch, '#2c2444')
+    for (const [cx, cy, cl, ch] of [[8, 0, 1, h], [0, 0, 18, 1], [0, 6, 18, 1]] as const) q.rect(cx, cy, cl, ch, '#2c2444')
     q.halo(9, h / 2, 17, baie.couleur, 0.13)
   })
   if (!porte) {
@@ -254,13 +254,13 @@ function dessinerBalcon(p: Pinceau, b: PlanImmeuble, k: Etage['balcons'][number]
 }
 
 function porteLogement(p: Pinceau, cx: number, sol: number, accent: string) {
-  p.rect(cx - 6, sol - 22, 12, 22, '#3a3154')
-  p.rect(cx - 5, sol - 21, 10, 21, '#7c5a4c')
-  p.rect(cx - 3, sol - 19, 6, 7, '#5a6a98')
-  p.lueur(cx - 3, sol - 19, 6, 7, '#ffcf6e')
+  p.rect(cx - 6, sol - 27, 12, 27, '#3a3154')
+  p.rect(cx - 5, sol - 26, 10, 26, '#7c5a4c')
+  p.rect(cx - 3, sol - 23, 6, 8, '#5a6a98')
+  p.lueur(cx - 3, sol - 23, 6, 8, '#ffcf6e')
   p.rect(cx + 3, sol - 9, 1, 2, '#ffe08a')
-  p.brille(cx - 2, sol - 25, 4, 2, accent)
-  p.halo(cx, sol - 22, 15, accent, 0.25)
+  p.brille(cx - 2, sol - 30, 4, 2, accent)
+  p.halo(cx, sol - 27, 15, accent, 0.25)
 }
 
 function dessinerEntree(p: Pinceau, b: PlanImmeuble) {
@@ -314,7 +314,7 @@ function dessinerAscenseur(p: Pinceau, b: PlanImmeuble, yT: number) {
   p.lueur(cx - 8, haut, 17, h - haut, '#1c3a78')
   p.lueur(cx - 3, haut, 7, h - haut, '#2c5aa0')
   for (let y = h - ETAGE; y > haut; y -= ETAGE)
-    p.piece({ x: cx - 8, y, l: 17, h: ETAGE, images: 8, ips: 9 }, (q, i) => {
+    p.piece({ x: cx - 8, y, l: 17, h: ETAGE, images: ETAGE / 4, ips: 9 }, (q, i) => {
       q.brille(0, ETAGE - 1 - i * 4, 17, 1, '#7affff')
       q.lueur(2, ETAGE - i * 4, 13, 1, '#3a9ad0')
     })

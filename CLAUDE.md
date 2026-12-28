@@ -39,7 +39,7 @@ Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : 
 - `src/kit/` : ce qu'un truc importe
 - `src/pages/` : la ville, le catalogue, le menu et les gestes
 - Personnages uniques : **CnC Girl** est la couturière de Cats'n'Cast (`couturiere.ts`, `atelier.ts`), **AI guy** le bidouilleur de l'AI Shop (`bidouilleur.ts`, `grotte.ts`)
-- Dessin : `rect` est teinté par l'heure, `brille` et `halo` s'allument la nuit. Le sol est à y = 250, une galerie 82 pixels plus haut.
+- Dessin : `rect` est teinté par l'heure, `brille` et `halo` s'allument la nuit. Le sol est à y = 250, une galerie 90 pixels plus haut.
 
 ## Vérifier à l'œil
 

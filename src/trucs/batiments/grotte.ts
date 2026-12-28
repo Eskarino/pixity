@@ -77,10 +77,10 @@ export default definirTruc({
       p.brille(x + 72, haut + 1, 1, 6, '#0e1020')
 
       // Tour de serveurs
-      p.brille(x + 3, sol - 25, 11, 25, '#0f1122'); p.brille(x + 3, sol - 25, 11, 1, '#4a5078')
-      for (let i = 0; i < 5; i++) p.brille(x + 4, sol - 23 + i * 4, 9, 3, '#232846')
-      p.piece({ x: x + 5, y: sol - 22, l: 7, h: 18, images: 4, ips: 3 }, (q, i) => {
-        for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) if ((k * 3 + j * 2 + i) % 4) q.brille(j * 3, k * 4, 1, 1, ['#5cff9d', '#4de8ff', '#ffb03a'][(k + j) % 3]!)
+      p.brille(x + 3, sol - 29, 11, 29, '#0f1122'); p.brille(x + 3, sol - 29, 11, 1, '#4a5078')
+      for (let i = 0; i < 6; i++) p.brille(x + 4, sol - 27 + i * 4, 9, 3, '#232846')
+      p.piece({ x: x + 5, y: sol - 26, l: 7, h: 22, images: 4, ips: 3 }, (q, i) => {
+        for (let k = 0; k < 6; k++) for (let j = 0; j < 3; j++) if ((k * 3 + j * 2 + i) % 4) q.brille(j * 3, k * 4, 1, 1, ['#5cff9d', '#4de8ff', '#ffb03a'][(k + j) % 3]!)
       })
 
       // Bureau et mur d'écrans dépareillés
@@ -94,11 +94,11 @@ export default definirTruc({
           q.halo(el / 2, eh / 2, 13, '#5cff9d', 0.3)
         })
       }
-      ecran(x + 36, sol - 20, 12, 8, 0)
-      ecran(x + 28, sol - 28, 9, 6, 1)
+      ecran(x + 36, sol - 22, 12, 10, 0)
+      ecran(x + 28, sol - 33, 9, 8, 1)
       // Mini Pixity : un ciel, trois immeubles, des fenêtres
-      p.brille(x + 39, sol - 29, 13, 8, '#0a0c1a'); p.brille(x + 40, sol - 28, 11, 6, '#5a3a8a'); p.brille(x + 40, sol - 25, 11, 1, '#ff8ab0')
-      for (const [dx, h] of [[0, 3], [4, 5], [8, 4]]) { p.brille(x + 40 + dx!, sol - 22 - h!, 3, h!, '#1e1a3a'); p.brille(x + 41 + dx!, sol - 21 - h!, 1, 1, '#ffcf6e') }
+      p.brille(x + 39, sol - 33, 13, 8, '#0a0c1a'); p.brille(x + 40, sol - 32, 11, 6, '#5a3a8a'); p.brille(x + 40, sol - 29, 11, 1, '#ff8ab0')
+      for (const [dx, h] of [[0, 3], [4, 5], [8, 4]]) { p.brille(x + 40 + dx!, sol - 26 - h!, 3, h!, '#1e1a3a'); p.brille(x + 41 + dx!, sol - 25 - h!, 1, 1, '#ffcf6e') }
 
       // Établi du robot, puis cartons s'il reste de la place
       p.brille(x + 64, sol - 8, 18, 2, '#8a6a4a'); p.brille(x + 65, sol - 6, 2, 6, '#4a3a34'); p.brille(x + 79, sol - 6, 2, 6, '#4a3a34')

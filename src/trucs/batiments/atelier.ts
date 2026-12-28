@@ -61,12 +61,12 @@ export default definirTruc({
       p.brille(x + 2, haut + 1, l - 4, 2, '#437a80')
 
       // Mur de bobines, au-dessus de la machine
-      for (const [k, by] of [sol - 28, sol - 24].entries()) {
+      for (const [k, by] of [sol - 35, sol - 31, sol - 27].entries()) {
         p.brille(x + 27, by + 3, 24, 1, '#6a4028')
         for (let i = 0; i < 8; i++) p.brille(x + 28 + i * 3, by, 2, 3, moi.bobines[k * 8 + i]!)
       }
       // Panneau d'outils : ciseaux, règle, marteau, pince
-      const ox = x + 54, oy = sol - 27
+      const ox = x + 54, oy = sol - 32
       p.brille(ox, oy, 24, 13, '#e0b880')
       for (let i = 2; i < 23; i += 3) for (let k = 2; k < 12; k += 3) p.brille(ox + i, oy + k, 1, 1, '#b88850')
       p.brille(ox + 2, oy + 2, 1, 5, '#e8f0ff'); p.brille(ox + 4, oy + 2, 1, 5, '#e8f0ff'); p.brille(ox + 1, oy + 7, 2, 3, '#e0465f'); p.brille(ox + 4, oy + 7, 2, 3, '#e0465f')
@@ -74,7 +74,7 @@ export default definirTruc({
       p.brille(ox + 12, oy + 2, 5, 2, '#5a6090'); p.brille(ox + 14, oy + 4, 1, 7, '#7a4a2a')
       p.brille(ox + 19, oy + 2, 3, 4, '#a9afc8'); p.brille(ox + 19, oy + 6, 1, 5, '#2fae8a'); p.brille(ox + 21, oy + 6, 1, 5, '#2fae8a')
       // Tissus pliés, s'il reste de la place
-      for (let k = 0; x + 82 + k * 9 < x + l - 9; k++) for (let i = 0; i < 4; i++) p.brille(x + 81 + k * 9, sol - 17 - i * 3, 8, 2, moi.rouleaux[(k * 4 + i) % 24]!)
+      for (let k = 0; x + 82 + k * 9 < x + l - 9; k++) for (let i = 0; i < 6; i++) p.brille(x + 81 + k * 9, sol - 17 - i * 3, 8, 2, moi.rouleaux[(k * 6 + i) % 24]!)
 
       // Mannequin de couture, avec la pièce en cours
       const mx = x + 5, my = sol - 26

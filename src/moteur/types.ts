@@ -5,7 +5,7 @@ import type { Alea } from './hasard'
 export const HAUTEUR = 300
 export const SOL = 250
 /** Hauteur des galeries au-dessus de la rue : un rez-de-chaussée et un étage. */
-export const GALERIE = 82
+export const GALERIE = 90
 /** La ville boucle : ce qui sort de l'écran à gauche de plus que cela réapparaît à droite. Rien de posé ne doit être plus large. */
 export const LARGEUR_MAX = 280
 /** Hauteur de la voie aérienne qui traverse le quartier du fond (dessus du rail). */

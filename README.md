@@ -197,7 +197,7 @@ Par endroits, une passerelle court devant les façades au niveau du 2e étage, a
 
 Une passerelle est faite de tronçons, un par parcelle. `place.jonctions` dit de quel côté elle continue, et `place.serie` est commun à tous ses tronçons. Rien de posé ne doit dépasser `LARGEUR_MAX` (280 pixels) : la ville boucle, et un truc plus large disparaîtrait avant d'être sorti de l'écran. Une `liaison` reçoit dans `place.hauteur` un ou deux niveaux de `GALERIE` pixels à desservir. On y monte par les escaliers extérieurs, les tubes ascenseurs, ou les gouttières pour les chats.
 
-Un bâtiment peut servir de socle à une galerie, ou être posé dessus, s'il déclare `apparition.superposable: true`. Avec `planImmeuble(alea, place)`, c'est automatique. Sinon, il doit respecter `place.socle` (s'arrêter net à 82 pixels, sans toit, avec un chemin vers le haut) et `place.etagesMax`.
+Un bâtiment peut servir de socle à une galerie, ou être posé dessus, s'il déclare `apparition.superposable: true`. Avec `planImmeuble(alea, place)`, c'est automatique. Sinon, il doit respecter `place.socle` (s'arrêter net à 90 pixels, sans toit, avec un chemin vers le haut) et `place.etagesMax`.
 
 ## Organisation
 
