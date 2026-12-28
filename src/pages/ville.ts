@@ -97,7 +97,7 @@ const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
     bascule('Offres', debug.options.offres, (a) => { debug.options.offres = a }),
     el('a', { href: 'catalogue.html', textContent: 'Catalogue' })),
 )
-if (!params.has('sansmenu')) { document.body.append(panneau); musique.demander() }
+if (!params.has('sansmenu')) { document.body.append(panneau, musique.bouton); musique.preparer() }
 
 const glisse = glisser(scene.app.canvas, scene, () => {
   recadre = false

@@ -23,7 +23,7 @@ Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là
 
 ## La musique
 
-Elle vient de [Lofity](https://lofity.tibop.fr), chargée en direct : ce qu'on y ajoute s'entend ici sans rien changer. La page pose la question à l'ouverture (sauf avec `sansmenu`), puis tout se règle dans le menu. La graine de la ville choisit le premier morceau, les suivants s'enchaînent sans fin. Le titre affiché ouvre ce morceau dans Lofity. La pluie, la nuit et le brouillard changent le son : tout est dans `ecouterVille` (`src/pages/musique.ts`). Si Lofity est injoignable, la ville continue sans musique.
+Elle vient de [Lofity](https://lofity.tibop.fr), chargée en direct : ce qu'on y ajoute s'entend ici sans rien changer. Elle est coupée à l'ouverture ; le haut-parleur, en haut à droite, la lance et l'arrête (absent avec `sansmenu`). Le menu permet de passer au morceau suivant. La graine de la ville choisit le premier morceau, les suivants s'enchaînent sans fin. Le titre affiché ouvre ce morceau dans Lofity. La pluie, la nuit et le brouillard changent le son : tout est dans `ecouterVille` (`src/pages/musique.ts`). Si Lofity est injoignable, la ville continue sans musique.
 
 ## Ajouter un truc
 

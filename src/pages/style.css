@@ -26,9 +26,9 @@ a { color: #8fe4ff; }
 .rang { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rang > .titre { width: 70px; color: #aaa4dc; }
 .rang input { width: 100px; }
-.question { padding: 16px 20px; background: #0f0d2b; color: inherit; border: 2px solid #4b3fa0; text-align: center; }
-.question::backdrop { background: #0b0b2466; }
-.question button { min-width: 90px; min-height: 44px; }
+.son { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: grid; place-items: center; width: 52px; height: 44px; padding: 0; background: #0f0d2bdd; }
+.son[aria-pressed='true'] .croix, .son[aria-pressed='false'] .ondes { display: none; }
+.son[aria-busy='true'] { opacity: 0.6; }
 button:disabled { opacity: 0.45; cursor: default; }
 
 .erreurs { position: fixed; top: 10px; left: 10px; right: 10px; padding: 10px; background: #5a1230ee; border: 2px solid #ff4d6d; white-space: pre-wrap; }
@@ -56,7 +56,9 @@ h2 { font-size: 12px; font-weight: 600; margin: 14px 0 6px; color: #aaa4dc; }
 /* Téléphone, dans les deux sens (même condition que PETIT_ECRAN) : le menu est une barre en haut, qui se déplie vers le bas. */
 @media (max-width: 700px), (max-height: 500px) {
   .panneau { inset: 0 0 auto; max-width: none; max-height: 100vh; max-height: 100dvh; display: flex; flex-direction: column; border-width: 0 0 2px; background: #0f0d2bcc; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-  .entete { flex: none; min-height: 44px; padding: 0 14px; }
+  .entete { flex: none; min-height: 44px; padding: 0 64px 0 14px; }
+  /* Dans la barre du menu, au bout. */
+  .son { top: env(safe-area-inset-top); right: env(safe-area-inset-right); border-width: 0 0 0 2px; }
   .entete .fleche { transform: translateY(-2px) rotate(45deg); }
   .entete[aria-expanded='true'] .fleche { transform: translateY(2px) rotate(-135deg); }
   .corps { gap: 12px; padding: 6px 14px calc(14px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }

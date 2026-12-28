@@ -1,5 +1,5 @@
 import type { Contexte } from '@/moteur/types'
-import { bascule, el } from './commandes'
+import { el } from './commandes'
 
 /** La musique vient de Lofity, chargée en direct : un instrument ajouté là-bas s'entend ici sans rien changer. */
 const LOFITY = 'https://lofity.tibop.fr/lofity.js'
@@ -15,6 +15,12 @@ interface Lofity {
   regler(r: Reglages): void
 }
 interface Reglages { pluie: number; energie: number; lumiere: number }
+
+/** Haut-parleur en pixels : des ondes quand la musique joue, une croix quand elle est coupée (voir `.son` dans style.css). */
+const HAUT_PARLEUR = `<svg viewBox="0 0 16 12" width="32" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+<path d="M0 4h3v4H0zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM6 0h1v12H6z"/>
+<path class="ondes" d="M9 4h1v4H9zM11 2h1v1h-1zM12 3h1v6h-1zM11 9h1v1h-1z"/>
+<path class="croix" d="M9 3h1v1H9zM10 4h1v1h-1zM11 5h2v2h-2zM13 4h1v1h-1zM14 3h1v1h-1zM10 7h1v1h-1zM9 8h1v1H9zM13 7h1v1h-1zM14 8h1v1h-1z"/></svg>`
 
 /** Ce que la ville fait à la musique, de 0 à 1. Sous 0,3 d'énergie, Lofity fait taire la batterie. */
 export const ecouterVille = (c: Pick<Contexte, 'nuit' | 'pluie' | 'brume'>): Reglages => ({
@@ -41,34 +47,27 @@ export function creerMusique(graine: () => number) {
   async function allumer(a: boolean) {
     voulue = a
     bouton.setAttribute('aria-pressed', String(a))
+    bouton.title = a ? 'Couper la musique' : 'Mettre la musique'
     suivant.disabled = !a
     if (!a) { lofity?.pause(); return }
-    if (!lofity) { titre.textContent = 'Chargement…'; await charger() }
+    if (!lofity) { titre.textContent = 'Chargement…'; bouton.ariaBusy = 'true'; await charger(); bouton.ariaBusy = null }
     if (!voulue) { titre.textContent = ''; return }
-    if (!lofity) { void allumer(false); titre.textContent = 'Musique indisponible'; return }
+    if (!lofity) { void allumer(false); titre.textContent = bouton.title = 'Musique indisponible'; return }
     if (commencee) lofity.reprendre()
     else { commencee = true; lofity.jouer(graine()) }
   }
-  const bouton = bascule('Lecture', false, (a) => void allumer(a))
+  const bouton = el('button', { type: 'button', className: 'son', title: 'Mettre la musique', ariaLabel: 'Musique', innerHTML: HAUT_PARLEUR, onclick: () => void allumer(!voulue) })
+  bouton.setAttribute('aria-pressed', 'false')
   const suivant = el('button', { type: 'button', textContent: 'Suivant', disabled: true, onclick: () => { if (commencee) lofity?.passer() } })
   // Le navigateur a pu refuser le son (chargement trop long, appel reçu) : le prochain geste le relance.
   addEventListener('pointerup', () => { if (voulue && commencee && !lofity?.enLecture) lofity?.reprendre() })
 
   return {
-    commandes: [bouton, suivant, titre],
-    /** Pose la question à l'ouverture. La musique se charge pendant ce temps, pour partir dès l'appui. */
-    demander() {
-      void charger()
-      const repondre = (oui: boolean) => { boite.close(); if (oui) void allumer(true) }
-      const boite = el('dialog', { className: 'question', onclose: () => boite.remove() },
-        el('h1', { id: 'question-musique', textContent: 'Musique' }),
-        el('div', { className: 'rang' },
-          el('button', { type: 'button', textContent: 'On', onclick: () => repondre(true) }),
-          el('button', { type: 'button', textContent: 'Off', onclick: () => repondre(false) })))
-      boite.setAttribute('aria-labelledby', 'question-musique')
-      document.body.append(boite)
-      boite.showModal()
-    },
+    /** À poser dans le coin de l'écran */
+    bouton,
+    commandes: [suivant, titre],
+    /** Charge Lofity en avance, pour que la musique parte dès l'appui. */
+    preparer() { void charger() },
     /** Nouvelle ville, nouveau morceau. */
     changerVille() {
       if (voulue && commencee) lofity?.jouer(graine())
