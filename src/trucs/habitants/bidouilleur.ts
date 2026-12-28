@@ -15,7 +15,7 @@ export default definirTruc({
     tenue: 'tshirt', haut: '#34323f', jambes: 'jean', bas: '#4a68a8', chaussures: '#f4f2ff',
   }),
   taille: { l: 14, h: 22 },
-  auToucher: { dit: ['it works on my machine', 'one more prompt...', 'I wanna go to Costa Rica'] },
+  auToucher: { dit: ['that\'s worth at least 2000 euros', 'it works on my machine', 'one more prompt...', 'I wanna go to Costa Rica'] },
 
   recherche: { ...ENVIES_DEHORS, code: 'code', sieste: 'sieste', soudure: 'soudure', vue: 'fenetre' },
   deplacement: { mode: 'chemins', vitesse: [12, 12], emprunte: CHEMINS_DEHORS },

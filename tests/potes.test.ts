@@ -60,7 +60,8 @@ describe('potes', () => {
         poser(m, 150, ['flaner', 'flaner'], 400 + tour * 500)
         passer(m, 80, () => {
           const debout = (e: Entite) => !e.utilise && !e.chezLui && e.opacite === 1 && m.temps > e.bavardeApres && m.reseau.aretes[e.lieu!.arete]!.type === 'trottoir'
-          const croise = !a.bavarde && debout(a) && debout(b) && Math.abs(m.reseau.ecart(a.x, b.x)) < 15 && Math.abs(a.y - b.y) < 24
+          // Celui qui discute déjà avec un autre pote n'ignore personne.
+          const croise = !a.bavarde && !b.bavarde && debout(a) && debout(b) && Math.abs(m.reseau.ecart(a.x, b.x)) < 15 && Math.abs(a.y - b.y) < 24
           pres = croise ? pres + 1 : 0
           if (pres > 15) throw new Error('ils se sont ignorés')
           if (a.bavarde && !avant) discussions++

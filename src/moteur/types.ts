@@ -85,7 +85,7 @@ export interface Apparition {
   piece?: string
   /** Décor : posé là où un autre truc offre ce service, un exemplaire par offre. Remplace `ou` et `frequence`. */
   installe?: string
-  /** Arrive avec quelqu'un qui porte cette étiquette, et le suit partout. Il l'attend dehors, sans prendre de place. */
+  /** Arrive avec quelqu'un qui porte cette étiquette, et le suit partout. Il l'attend dehors, sans prendre de place. Ceux qui ont un chez-soi n'acceptent qu'un compagnon de la même `piece`. */
   avec?: string
 }
 
@@ -231,6 +231,8 @@ export interface Toucher {
   dit?: string[]
   /** État de son `comportement` qu'il prend aussitôt. */
   etat?: string
+  /** Signe transmis au dessin tant que sa bulle est affichée (demande `dit`). */
+  marque?: string
 }
 
 export type Deplacement =
@@ -289,6 +291,8 @@ export interface DefTruc<D = any> {
   fete?: boolean
   /** Avec `apparition.avec` : lien tendu jusqu'à la main de son maître, depuis ce point de son dessin. */
   laisse?: { x: number; y: number; couleur: string }
+  /** Avec `apparition.avec` et `piece` : clé de `recherche` qui dit où il s'installe tant que celui qu'il suit est occupé à la maison. */
+  auRepos?: string
   /** Chance d'arriver accompagné (0 à 1) : les deux ont les mêmes envies et ne se quittent pas. */
   enDuo?: number
   /** La pièce `apparition.piece` est sa maison : il en sort quand son comportement l'emmène dehors, et y revient toujours. */

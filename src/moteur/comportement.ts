@@ -462,6 +462,16 @@ function separer(m: Monde, e: Entite) {
 
 const longueur = (e: Entite) => e.route.reduce((s, r, i) => s + Math.abs(r.vers - (i || r.arete !== e.lieu!.arete ? r.de : e.lieu!.d)), 0)
 
+/** Le trajet du meneur, repris de là où se trouve son compagnon : entre deux chemins qui se valent, chacun prendrait le sien. */
+function memeRoute(m: Monde, e: Entite, c: Entite): Entite['route'] | null {
+  const ouverts = emprunte(e), passe = (i: number) => { const a = m.reseau.aretes[i]!; return ouverts.includes(a.type) && (!a.piece || a.piece === chez(e)) }
+  if (!c.route.length || !c.route.every((r) => passe(r.arete))) return null
+  const i = c.route.findIndex((r) => r.arete === e.lieu!.arete)
+  if (i >= 0) return c.route.slice(i).map((r, k) => (k ? { ...r } : { ...r, de: e.lieu!.d }))
+  const rejoindre = m.reseau.explorer(e.lieu!, ouverts, chez(e)).routeVers(c.lieu!)
+  return rejoindre.length ? [...rejoindre, ...c.route.map((r) => ({ ...r }))] : null
+}
+
 /** Vie du compagnon : il va où va le meneur, à son pas, et profite des mêmes endroits. */
 function accompagner(m: Monde, e: Entite, c: Entite, dt: number) {
   const suit = !!e.truc.apparition.avec, cote = distanceDuo(e), etat = c.truc.comportement!.etats[c.etat]
@@ -471,6 +481,12 @@ function accompagner(m: Monde, e: Entite, c: Entite, dt: number) {
   else if (e.marques.size !== c.marques.size || [...c.marques].some((x) => !e.marques.has(x))) {
     e.marques.clear()
     for (const x of c.marques) e.marques.add(x)
+  }
+  // À la maison, il a son coin à lui. Il le quitte quand l'autre passe à autre chose (voir `lacher`).
+  if (suit && e.truc.auRepos && !e.cible && c.utilise && chez(e) && chez(e) === chez(c) && [e, c].every((x) => m.reseau.aretes[x.lieu!.arete]!.type === 'interieur')) {
+    e.tTrajet = e.tEtat = 0
+    e.duree = Infinity
+    chercher(m, e, e.truc.auRepos)
   }
   if (e.cible) {
     if (ACTIONS.utiliser!.avancer(m, e, c.truc.comportement!.etats[c.etat]!, dt) === 'echec') lacher(e)
@@ -492,7 +508,7 @@ function accompagner(m: Monde, e: Entite, c: Entite, dt: number) {
   }
   const vise: NonNullable<Lieu2> = but ? { arete: but.arete, d: but.vers } : c.lieu!
   const fin = e.route.at(-1)
-  if (!fin || fin.arete !== vise.arete || Math.abs(fin.vers - vise.d) > 1) e.route = m.reseau.explorer(e.lieu!, emprunte(e), chez(e)).routeVers(vise)
+  if (!fin || fin.arete !== vise.arete || Math.abs(fin.vers - vise.d) > 1) e.route = memeRoute(m, e, c) ?? m.reseau.explorer(e.lieu!, emprunte(e), chez(e)).routeVers(vise)
   // Il presse ou ralentit le pas pour rester à côté, devant ou derrière selon le hasard des demi-tours.
   const retard = but ? longueur(e) - longueur(c) : cote * 2
   const presse = Math.max(0.5, Math.min(1.6, 1 + (retard - (retard < -2 ? -1 : 1) * cote) / 25))

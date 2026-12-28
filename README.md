@@ -80,7 +80,7 @@ export default definirTruc({
 | `comportement` | États et transitions |
 | `reactions` | Ce que la météo ou l'heure changent pour lui |
 | `enDuo` | Chance d'arriver accompagné : les deux ont les mêmes envies et restent ensemble |
-| `auToucher` | Sa réaction quand le visiteur le touche : `{ dit: ['lolz'] }` affiche une bulle, une phrase à chaque fois ; `etat` lui fait prendre un état de son comportement (voir `robot-en-chantier.ts`) |
+| `auToucher` | Sa réaction quand le visiteur le touche : `{ dit: ['lolz'] }` affiche une bulle, une phrase à chaque fois ; `etat` lui fait prendre un état de son comportement (voir `robot-en-chantier.ts`) ; `marque` est transmise au dessin tant que la bulle est là (voir `salameche.ts`) |
 | `fete` | Tant qu'il est là, tout le monde le sait par `contexte.fete` (voir `feu-artifice.ts`) |
 | `laisse` | Lien dessiné jusqu'à la main de celui qu'il suit (voir `chien.ts`) |
 | `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît. `toujours: true` pour des amis : à tous les coups, même pressés |
@@ -109,7 +109,7 @@ Pour qu'un habitant puisse sortir de sa pièce, trois choses :
 
 `installe: 'chantier'` pose un décor là où un bâtiment offre ce service (voir `robot-en-chantier.ts`). Si l'offre nomme une `piece`, le décor porte la marque `occupe` tant que son habitant est chez lui (voir `ecriteau.ts`).
 
-`avec: 'humain'` attache chaque exemplaire à quelqu'un qui porte cette étiquette : il le suit partout, l'attend dehors, et part avec lui (voir `chien.ts`).
+`avec: 'humain'` attache chaque exemplaire à quelqu'un qui porte cette étiquette : il le suit partout, l'attend dehors, et part avec lui (voir `chien.ts`). Pour suivre quelqu'un qui a un chez-soi, il doit déclarer la même `piece` ; `auRepos` nomme alors, dans sa `recherche`, l'endroit où il s'installe quand l'autre est occupé à la maison (voir `salameche.ts`).
 
 `profondeur` place un décor entre la façade (0) et la chaussée (40). À partir de 25, il est au bord de la chaussée et ne gêne plus les boutiques. `ecart: 500` éloigne les exemplaires les uns des autres (voir `musicien.ts`).
 
@@ -130,7 +130,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `lessive`, `banc`, `recueillement`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`, `affiche`, `film`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `lecture`, `ordinateur`, `lit`, `panier`, `compagnie`, `stationnement`, `spectacle`, `lessive`, `banc`, `recueillement`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`, `affiche`, `film`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 

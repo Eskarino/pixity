@@ -38,7 +38,7 @@ Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : 
 - `src/rendu/` : `scene.ts` (plans, cadrage, lumière), `pinceau.ts` (outils de dessin), `megalopole.ts` (horizon)
 - `src/kit/` : ce qu'un truc importe
 - `src/pages/` : la ville, le catalogue, le menu et les gestes
-- Personnages uniques : **CnC Girl** est la couturière de Cats'n'Cast (`couturiere.ts`, `atelier.ts`), **AI guy** le bidouilleur de l'AI Shop (`bidouilleur.ts`, `grotte.ts`)
+- Personnages uniques : **CnC Girl** est la couturière de Cats'n'Cast (`couturiere.ts`, `atelier.ts`), **AI guy** le bidouilleur de l'AI Shop (`bidouilleur.ts`, `grotte.ts`), **Nono** l'ado qui vit au-dessus du cinéma avec son dragon **Salamèche** (`nono.ts`, `salameche.ts`, `cinema.ts`)
 - Dessin : `rect` est teinté par l'heure, `brille` et `halo` s'allument la nuit. Le sol est à y = 250, une galerie 90 pixels plus haut.
 
 ## Vérifier à l'œil

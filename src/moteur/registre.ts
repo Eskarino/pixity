@@ -45,6 +45,7 @@ export function verifierTruc(t: DefTruc | undefined): string[] {
     if (!t.apparition?.piece) e.push('chezSoi demande apparition.piece')
     if (c?.etats[t.chezSoi.retour]?.action !== 'rentrer') e.push(`chezSoi.retour : « ${t.chezSoi.retour} » n'est pas un état d'action « rentrer »`)
   }
+  if (t.auRepos && !t.recherche?.[t.auRepos]) e.push(`auRepos : « ${t.auRepos} » n'est pas dans recherche`)
   if (t.auToucher?.etat && !c?.etats[t.auToucher.etat]) e.push(`auToucher mène à l'état inconnu « ${t.auToucher.etat} »`)
   for (const r of t.reactions ?? []) if (r.etat && !c?.etats[r.etat]) e.push(`une réaction mène à l'état inconnu « ${r.etat} »`)
   return e

@@ -122,7 +122,7 @@ export class Monde {
   /** Donne à `n` exemplaires quelqu'un à suivre, parmi ceux qui sont seuls. */
   attacher(truc: DefTruc, n: number, cle: (i: number) => string) {
     for (let i = 0; i < n; i++) {
-      const seuls = this.entites.filter((e) => e.lieu && !e.partant && !e.meneur && !e.compagnon && !e.truc.chezSoi && e.truc !== truc && e.truc.etiquettes?.includes(truc.apparition.avec!))
+      const seuls = this.entites.filter((e) => e.lieu && !e.partant && !e.meneur && !e.compagnon && (!e.truc.chezSoi || e.truc.apparition.piece === truc.apparition.piece) && e.truc !== truc && e.truc.etiquettes?.includes(truc.apparition.avec!))
       if (!seuls.length) return
       const e = this.faireVenir(truc, cle(i))
       if (e) former(this, new Alea(this.graine, 'maitre', truc.id, cle(i)).choisir(seuls), e)
@@ -146,7 +146,7 @@ export class Monde {
       }
     for (const e of this.entites) {
       vivre(this, e, PAS)
-      if (e.parole && (e.parole.reste -= PAS) <= 0) e.parole = null
+      if (e.parole && (e.parole.reste -= PAS) <= 0) { e.parole = null; if (e.truc.auToucher?.marque) e.marques.delete(e.truc.auToucher.marque) }
     }
     if (++this.tours % 12 === 0) {
       croiser(this)
@@ -162,8 +162,9 @@ export class Monde {
 
   /** Le visiteur touche quelqu'un. Une phrase n'utilise pas le hasard de la ville : toucher ne change pas la suite de son histoire. */
   toucher(e: Entite) {
-    const { dit, etat } = e.truc.auToucher ?? {}
+    const { dit, etat, marque } = e.truc.auToucher ?? {}
     if (etat && !e.partant) this.forcerEtat(e, etat)
+    if (dit?.length && marque) e.marques.add(marque)
     if (dit?.length) e.parole = { texte: dit[e.touches++ % dit.length]!, reste: DUREE_PAROLE }
   }
 
