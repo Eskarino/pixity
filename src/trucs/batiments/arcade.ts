@@ -7,7 +7,7 @@ export default definirTruc({
   nom: "Salle d'arcade",
   categorie: 'batiment',
   etiquettes: ['loisir', 'boutique'],
-  apparition: { ou: ['rue'], frequence: 0.7, largeur: [96, 150], superposable: true },
+  apparition: { ou: ['rue'], frequence: 0.6, largeur: [96, 150], superposable: true },
 
   creer(alea, place) {
     const plan = planImmeuble(alea, place, { toits: ['piste', 'piste', 'gradin', 'terrasse'], enseignes: ['ゲーム', 'カラオケ', '電脳堂', 'まんが'] })

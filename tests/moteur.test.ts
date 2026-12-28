@@ -27,12 +27,20 @@ describe('graine', () => {
     expect(portrait(a)).toBe(portrait(b))
   })
   it('change la ville quand elle change', () => expect(portrait(ville(1))).not.toBe(portrait(ville(2))))
-  it('ajouter un bâtiment ne modifie que les parcelles remportées', () => {
+  it('ajouter un bâtiment ne modifie que les parcelles remportées, et parfois leurs voisines', () => {
     const modele = trucs.find((t) => t.id === 'ramen')!
     const bats = (m: Monde) => m.entites.filter((e) => e.truc.categorie === 'batiment').map((e) => JSON.stringify([e.x, e.truc.id, e.moi]))
-    const avant = bats(ville(7)), apres = bats(ville(7, [...trucs, { ...modele, id: 'nouveau', apparition: { ...modele.apparition, frequence: 0.3 } }]))
-    expect(apres.length).toBe(avant.length)
-    apres.forEach((b, i) => { if (!b.includes('"nouveau"')) expect(b).toBe(avant[i]) })
+    const nouveau = { ...modele, id: 'nouveau', apparition: { ...modele.apparition, frequence: 0.3 } }
+    let gagnees = 0
+    for (let graine = 5; graine <= 10; graine++) {
+      const avant = bats(ville(graine)), apres = bats(ville(graine, [...trucs, nouveau])), n = apres.length
+      expect(n).toBe(avant.length)
+      // Deux identiques ne se touchent pas : un voisin peut céder ou reprendre sa place, et décaler le suivant. Jamais plus loin, et rien ailleurs.
+      const gagne = (i: number) => apres[(i + n) % n]!.includes('"nouveau"'), change = (i: number) => apres[(i + n) % n] !== avant[(i + n) % n]
+      const relie = (i: number, pas: number) => { for (let k = 1; k <= 3 && change(i + k * pas); k++) if (gagne(i + k * pas)) return true; return false }
+      for (let i = 0; i < n; i++) { if (gagne(i)) gagnees++; else if (change(i)) expect(relie(i, 1) || relie(i, -1), `ville ${graine}, parcelle ${i}`).toBe(true) }
+    }
+    expect(gagnees).toBeGreaterThan(2)
   })
 })
 

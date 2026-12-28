@@ -27,7 +27,7 @@ Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : 
 
 - **Un fichier = un truc**, dans `src/trucs/`. Il est découvert tout seul : aucune liste à modifier.
 - **Personne ne connaît personne.** Un truc propose des `offre` et cherche des services ; il ne cite jamais l'`id` d'un autre. Un besoin nouveau devient une capacité générale du moteur (`eclaire`, `enDuo`, `rencontre`, `espacement`...), pas un cas particulier.
-- **Même graine, même ville.** Dans `src/moteur` et dans `creer`, tout hasard passe par `Alea`, jamais `Math.random()`. Ajouter un bâtiment ne change que les parcelles qu'il remporte.
+- **Même graine, même ville.** Dans `src/moteur` et dans `creer`, tout hasard passe par `Alea`, jamais `Math.random()`. Ajouter un bâtiment ne change que les parcelles qu'il remporte, et parfois leurs voisines : deux identiques ne se touchent jamais.
 - **La simulation ignore l'affichage** : `src/moteur` n'importe rien de `src/rendu`, sauf des types.
 - Textes visibles **dans la ville** (enseignes, publicités) : anglais ou japonais seulement. Interface, code et commentaires : français.
 - Une seule version pour ordinateur et téléphone. Le menu est une barre en haut sur petit écran (`PETIT_ECRAN` dans `commandes.ts`, même condition dans `style.css`).

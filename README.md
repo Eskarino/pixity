@@ -113,6 +113,8 @@ Pour qu'un habitant puisse sortir de sa pièce, trois choses :
 
 `tendu: [55, 190]`, avec `aerien`, tend le truc entre les `accroches` de deux bâtiments distants de 55 à 190 pixels. `creer` reçoit la distance (`place.largeur`), le `denivele` et le `degagement` sous le câble ; `tendreCable`, `yCable` et `crochet` s'occupent du reste (voir `cables-lanternes.ts`).
 
+`degage: true` garde l'avant d'un bâtiment libre : aucun décor ne se pose devant, sauf au bord de la chaussée (voir `jardin.ts`).
+
 `frequence` est un poids face aux autres bâtiments ; pour tout le reste, c'est le nombre moyen par écran. Pour un visiteur rare, `toutesLes: [70, 160]` le fait passer toutes les 70 à 160 secondes (voir `dirigeable.ts`). `quand: (c) => c.moment === 'nuit'` le fait attendre le bon moment.
 
 ### Offres et recherches
@@ -124,7 +126,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `lessive`, `banc`, `recueillement`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
@@ -185,6 +187,14 @@ Poses que le moteur demande : `debout`, `marcher`, `courir`, `grimper`, `sauter`
 ### Un nouveau bâtiment
 
 `src/kit/immeuble.ts` fournit étages, balcons, avancées, escalier extérieur et toits (`terrasse`, `tuiles`, `gradin`, `piste`), avec leurs chemins et leurs offres. Il reste à dessiner le rez-de-chaussée dans `moi.boutique` : les fichiers de `src/trucs/batiments/` servent d'exemples.
+
+Deux bâtiments identiques ne se touchent jamais, ni côte à côte, ni l'un sur l'autre : le générateur s'en charge (`attribuer`, dans `src/moteur/generateur.ts`). Celui qui se retrouve à côté de son double cède la place au suivant sur la liste.
+
+Un tiers environ des rez-de-chaussée ne sont pas des commerces : hall, laverie, jardin, temple. Un test le vérifie, et un autre que ceux qui ont faim ou soif trouvent encore de la place : après avoir ajouté un bâtiment, ajuster les `frequence` s'il le faut.
+
+### Un lieu sans immeuble
+
+`planEnclos` (`src/kit/enclos.ts`) sert aux jardins, aux temples et à tout ce qui vit à l'air libre. Il prend la parcelle entière, avec le ciel au-dessus. Sous une galerie, il devient une alcôve à côté de l'escalier. Il reste à dessiner dans `moi.lieu`, en tenant compte de sa hauteur `h`. `feuillage`, `banc` et `lanternePierre` aident à le remplir (voir `jardin.ts` et `temple.ts`).
 
 ### Un nouveau restaurant
 

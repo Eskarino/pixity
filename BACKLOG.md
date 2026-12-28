@@ -7,8 +7,7 @@ Des idées, pas des promesses. Rien ici n'est à faire sans en avoir reparlé. Q
 ## Ordre conseillé
 
 1. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
-2. Moins de boutiques : les immeubles d'habitation préparent la suite.
-3. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
+2. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
 
 Les styles de Lofity sont indépendants : à faire n'importe quand.
 
@@ -26,11 +25,8 @@ Les styles de Lofity sont indépendants : à faire n'importe quand.
 - Toucher un passant pourrait dire où il va, ou le suivre avec la caméra.
 - Risque : des rues vides si trop de monde est chez soi. Garder une part minimale dehors.
 
-### Moins de boutiques (moyen)
-- Aujourd'hui, chaque immeuble a une boutique en bas, et chaque galerie en ajoute une : jusqu'à trois l'une sur l'autre.
-- Viser un tiers de rez-de-chaussée sans boutique : hall d'immeuble, laverie, garage, petit temple, jardin, mur peint.
-- Une capacité à ajouter : éviter deux boutiques identiques côte à côte.
-- Vérifier qu'il reste assez de places pour manger et boire.
+### D'autres rez-de-chaussée sans boutique (petit chacun)
+- Hall, laverie, jardin et temple existent : un tiers des rez-de-chaussée. À venir : garage, mur peint, en partageant ce même tiers.
 
 ### D'autres restaurants (petit par restaurant)
 - Ramen, sushi, thaï et izakaya existent. À venir : tacos, pizza, café à bubble tea, avec `definirRestaurant` et en partageant le même poids.

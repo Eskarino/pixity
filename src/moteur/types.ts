@@ -65,6 +65,8 @@ export interface Apparition {
   largeur?: Intervalle
   /** Bâtiment : peut servir de socle à une galerie, ou être posé dessus (il respecte place.socle et place.etagesMax). */
   superposable?: boolean
+  /** Bâtiment : rien ne se pose devant lui sur le trottoir, sauf au bord de la chaussée. */
+  degage?: boolean
   /** Ciel et aérien : distance au haut de l'écran, en pixels. */
   altitude?: Intervalle
   /** Aérien : tendu entre les `accroches` de deux bâtiments, distants de tant de pixels. Remplace `altitude`. */

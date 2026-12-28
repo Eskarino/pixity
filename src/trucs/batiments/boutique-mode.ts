@@ -7,7 +7,7 @@ export default definirTruc({
   nom: 'Boutique de fringues',
   categorie: 'batiment',
   etiquettes: ['boutique'],
-  apparition: { ou: ['rue'], frequence: 0.7, largeur: [90, 150], superposable: true },
+  apparition: { ou: ['rue'], frequence: 0.45, largeur: [90, 150], superposable: true },
 
   creer(alea, place) {
     const plan = planImmeuble(alea, place, { toits: ['terrasse', 'gradin', 'piste'], enseignes: ['古着', 'ファッション', '電脳堂'] })
