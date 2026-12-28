@@ -111,6 +111,8 @@ function volees(b: PlanImmeuble): [number, number][] {
 
 const centreAscenseur = (b: PlanImmeuble) => (b.entree === 'gauche' ? 11 : b.l - 12)
 
+const xPalier = (b: PlanImmeuble) => (b.entree === 'gauche' ? 28 : b.l - 29)
+
 const centreGradin = (b: PlanImmeuble) => ({ x: Math.round(b.l * 0.3), l: Math.round(b.l * 0.42) })
 
 export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
@@ -126,6 +128,32 @@ export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
   if (b.escalier) c.push({ type: 'escalier', points: volees(b) })
   if (b.ascenseur) c.push({ type: 'ascenseur', points: [[centreAscenseur(b), b.h], ...Array.from({ length: n + 1 }, (_, i) => [centreAscenseur(b), plancher(b, i)] as [number, number])] })
   return c
+}
+
+/**
+ * Relie à la rue une pièce de l'étage i : par l'escalier ou l'ascenseur jusqu'au palier, sinon par la porte du hall
+ * et un escalier intérieur. On disparaît en passant une porte, et on ressort de l'autre côté du mur.
+ * Le sol de la pièce doit aller jusqu'à `seuil(b)`.
+ */
+export function accesPiece(b: PlanImmeuble, i: number, piece: string): Chemin[] {
+  const sol = plancher(b, i), xp = xPalier(b), dedans = seuil(b)
+  if (!b.escalier && !b.ascenseur) {
+    const cx = b.entree === 'gauche' ? 10 : b.l - 10
+    return [{ type: 'couloir', piece, points: [[cx, b.h], [cx, sol], [dedans, sol]] }]
+  }
+  const palier: Chemin[] = b.ascenseur ? [{ type: 'escalier', piece, points: [[centreAscenseur(b), sol], [xp, sol]] }] : []
+  return [...palier, { type: 'couloir', piece, points: [[xp, sol], [dedans, sol]] }]
+}
+/** Là où l'on arrive dans une pièce en venant de l'entrée. */
+export const seuil = ({ entree, boutique: { x, l } }: PlanImmeuble) => (entree === 'gauche' ? x + 4 : x + l - 4)
+
+/** La porte d'une pièce, ouverte dans le mur du côté de l'entrée et vue par la tranche. */
+export function portePiece(p: Pinceau, b: PlanImmeuble, sol: number) {
+  const g = b.entree === 'gauche', x = g ? b.boutique.x : b.boutique.x + b.boutique.l - 4
+  p.brille(x, sol - 28, 4, 28, '#2a1c2c')
+  p.brille(g ? x + 1 : x, sol - 27, 3, 27, '#8a5a44')
+  p.brille(g ? x + 3 : x, sol - 27, 1, 27, '#c08a64')
+  p.brille(g ? x + 2 : x + 1, sol - 13, 1, 2, '#ffe08a')
 }
 
 /** Entre les fenêtres, sous chaque bandeau à partir du premier étage : de quoi tendre des câbles. */
@@ -147,7 +175,7 @@ export function offresImmeuble(b: PlanImmeuble): Offre[] {
   const n = b.etages.length, yT = plancher(b, n)
   const o: Offre[] = []
   if (b.toit === 'dalle') return o
-  if (b.escalier || b.ascenseur) for (let i = 0; i < n; i++) o.push({ service: 'logement', x: b.entree === 'gauche' ? 28 : b.l - 29, y: plancher(b, i), places: 3, pour: ['humain'], cache: true })
+  if (b.escalier || b.ascenseur) for (let i = 0; i < n; i++) o.push({ service: 'logement', x: xPalier(b), y: plancher(b, i), places: 3, pour: ['humain'], cache: true })
   else o.push({ service: 'logement', x: b.entree === 'gauche' ? 10 : b.l - 10, y: b.h, places: 4, pour: ['humain'], cache: true })
   b.etages.forEach((e, i) => e.balcons.forEach((k) => o.push({ service: 'perchoir', x: Math.round(k.x + k.l / 2), y: plancher(b, i) - 9, etiquettes: ['hauteur'], pour: ['petit'] })))
   if (b.toit === 'libre') return o // à celui qui s'y installe d'offrir ses services
@@ -274,11 +302,11 @@ function dessinerEntree(p: Pinceau, b: PlanImmeuble) {
   const x0 = b.entree === 'gauche' ? 2 : b.l - CAGE + 1, l = CAGE - 4
   p.ombre(x0, yT + 3, l, h - yT - 3, 0.28)
   p.ombre(x0, yT + 3, 2, h - yT - 3, 0.35)
-  const xPalier = b.entree === 'gauche' ? 28 : b.l - 29
+  const xp = xPalier(b)
   b.etages.forEach((_, i) => {
     const sol = plancher(b, i)
-    if (b.toit !== 'dalle') porteLogement(p, xPalier, sol, b.accent)
-    p.rect(xPalier - 8, sol, 16, 3, '#8d89b4')
+    if (b.toit !== 'dalle') porteLogement(p, xp, sol, b.accent)
+    p.rect(xp - 8, sol, 16, 3, '#8d89b4')
   })
   if (b.ascenseur) return dessinerAscenseur(p, b, yT)
   const pts = volees(b)

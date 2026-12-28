@@ -1,4 +1,4 @@
-import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, HABITS, offresImmeuble, plancher, planImmeuble, toitLibreImmeuble, type Offre } from '@/kit'
+import { accesPiece, accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, HABITS, offresImmeuble, plancher, planImmeuble, portePiece, seuil, toitLibreImmeuble, type Offre } from '@/kit'
 
 const MURET = 6
 const MUR = { base: '#4a4a6c', clair: '#66668e', sombre: '#30304c' }
@@ -40,13 +40,17 @@ export default definirTruc({
       { service: 'fenetre', x: x + 53, ...a, pose: 'cafe' },
       { service: 'soudure', x: x + 57, ...a, pose: 'souder' },
       { service: 'chantier', x: x + 66, y: sol - 8, pour: ['robot'] },
+      { service: 'ecriteau', piece: 'informatique', x: x + 15, y: sol - 9 },
       // En bas, les pièces détachées
       ...[14, 34, 54].map((dx): Offre => ({ service: 'achats', x: x + dx, y: moi.h, pour: ['humain'], pose: 'dos' })),
       { service: 'achats', x: moi.porte + 9, y: moi.h, places: 3, pour: ['humain'], cache: true },
       { service: 'abri', x: moi.porte - 4, y: moi.h },
     ]
   },
-  chemins: (moi) => [...cheminsImmeuble(moi), { type: 'interieur', piece: 'informatique', points: [[moi.boutique.x + 19, moi.sol], [moi.boutique.x + 61, moi.sol]] }],
+  chemins: (moi) => {
+    const { x } = moi.boutique, porte = seuil(moi)
+    return [...cheminsImmeuble(moi), ...accesPiece(moi, moi.etages.length - 1, 'informatique'), { type: 'interieur', piece: 'informatique', points: [[Math.min(porte, x + 19), moi.sol], [Math.max(porte, x + 61), moi.sol]] }]
+  },
   // Aucun câble accroché au ras de la baie
   accroches: (moi) => accrochesImmeuble(moi).filter((a) => a.y > moi.sol),
   toitLibre: toitLibreImmeuble,
@@ -71,6 +75,7 @@ export default definirTruc({
       p.brille(x + 2, haut + 1, l - 4, sol - haut - 1, '#34586e')
       p.brille(x + 2, haut + 1, l - 4, 6, '#26405a')
       for (let i = x + 8; i < x + l - 6; i += 13) p.brille(i, haut + 7, 1, sol - haut - 7, '#2c4c62')
+      portePiece(p, moi, sol)
       // Câbles du plafond
       const cable = (x1: number, x2: number, creux: number, c: string) => { for (let i = x1; i <= x2; i++) { const t = (i - x1) / (x2 - x1); p.brille(i, haut + 1 + Math.round(4 * t * (1 - t) * creux), 1, 1, c) } }
       cable(x + 10, x + 34, 5, '#0e1020'); cable(x + 14, x + 60, 7, '#e0465f'); cable(x + 40, x + 74, 6, '#0e1020')

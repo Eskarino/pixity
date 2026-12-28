@@ -13,8 +13,8 @@ export const VOIE = 80
 
 export type Categorie = 'batiment' | 'habitant' | 'vehicule' | 'decor'
 
-/** Surfaces sur lesquelles on se déplace. Un bâtiment les déclare, un habitant dit lesquelles il emprunte. « interieur » : le sol d'une pièce, derrière une vitrine. */
-export const TYPES_CHEMIN = ['trottoir', 'escalier', 'balcon', 'toit', 'facade', 'auvent', 'ascenseur', 'saut', 'interieur'] as const
+/** Surfaces sur lesquelles on se déplace. Un bâtiment les déclare, un habitant dit lesquelles il emprunte. « interieur » : le sol d'une pièce, derrière une vitrine. « couloir » : derrière un mur, on n'y voit personne. */
+export const TYPES_CHEMIN = ['trottoir', 'escalier', 'balcon', 'toit', 'facade', 'auvent', 'ascenseur', 'saut', 'interieur', 'couloir'] as const
 export type TypeChemin = (typeof TYPES_CHEMIN)[number]
 
 /**
@@ -129,6 +129,8 @@ export interface ApparencePng {
 export interface Offre {
   /** Ce qui est proposé : 'repas', 'perchoir', 'logement'... Vocabulaire libre. */
   service: string
+  /** Pièce où se trouve ce qui s'installe ici : il porte la marque « occupe » tant que celui dont c'est le chez-soi y est. */
+  piece?: string
   /** Position dans le repère du truc : (0,0) en haut à gauche, y = h au sol. */
   x: number
   y: number
@@ -180,7 +182,7 @@ export interface Recherche {
 export interface Chemin {
   type: TypeChemin
   points: [x: number, y: number][]
-  /** Intérieur : nom de la pièce, un mot libre (« couture »...). N'y vivent que ceux qui demandent la même dans `apparition.piece`. */
+  /** Chemin privé : nom de la pièce, un mot libre (« couture »...). N'y passent que ceux qui demandent la même dans `apparition.piece`. */
   piece?: string
   /** Trottoir étroit : place disponible devant la ligne, en pixels. */
   profondeur?: number
@@ -208,6 +210,8 @@ export interface Reaction {
   quand(c: Contexte): boolean
   /** Tirée au sort une fois par individu à chaque épisode. */
   probabilite?: number
+  /** Seulement hors de chez lui (voir `chezSoi`) : pas de parapluie au salon. */
+  dehors?: boolean
   /** N'agit pas si l'individu porte déjà cette marque. */
   saufSi?: string
   marque?: string
@@ -283,12 +287,21 @@ export interface DefTruc<D = any> {
   laisse?: { x: number; y: number; couleur: string }
   /** Chance d'arriver accompagné (0 à 1) : les deux ont les mêmes envies et ne se quittent pas. */
   enDuo?: number
+  /** La pièce `apparition.piece` est sa maison : il en sort quand son comportement l'emmène dehors, et y revient toujours. */
+  chezSoi?: {
+    /** Au bout de tant de secondes dehors, il finit ce qu'il faisait, puis rentre. */
+    absence: Intervalle
+    /** État de son comportement qui le ramène, d'action « rentrer ». */
+    retour: string
+  }
   /** S'arrête discuter quand il croise une connaissance. Prend la pose « parler » s'il en a une. */
   rencontre?: {
     /** Étiquette de ceux qu'il peut connaître */
     avec: string
     /** Part d'entre eux qu'il connaît (0 à 1) : toujours les mêmes dans une ville donnée */
     connait: number
+    /** S'arrête à tous les coups, même pressé, même s'ils vont dans le même sens. Sinon, seulement en flânant sur un trottoir. */
+    toujours?: boolean
     duree: Intervalle
   }
 }

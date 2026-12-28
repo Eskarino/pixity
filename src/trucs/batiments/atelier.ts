@@ -1,4 +1,4 @@
-import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, HABITS, nuance, offresImmeuble, plancher, planImmeuble, toitLibreImmeuble, type Offre } from '@/kit'
+import { accesPiece, accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, eclaireBoutique, enseigne, HABITS, nuance, offresImmeuble, plancher, planImmeuble, portePiece, seuil, toitLibreImmeuble, type Offre } from '@/kit'
 
 /** Hauteur du muret sous la baie : il cache les pieds de ceux qui sont dans la pièce. */
 const MURET = 7
@@ -37,13 +37,17 @@ export default definirTruc({
       { service: 'decoupe', x: x + 69, y: sol, pour: ['artisan'], pose: 'couper', vers: -1 },
       { service: 'perchoir', x: x + 12, y: sol - MURET, etiquettes: ['interieur'], pour: ['petit'] },
       { service: 'perchoir', x: x + l - 11, y: sol - 10, etiquettes: ['interieur'], pour: ['petit'] },
+      { service: 'ecriteau', piece: 'couture', x: x + 37, y: sol - 9 },
       // En bas, la boutique de tissus
       ...[14, 34, 54].map((dx): Offre => ({ service: 'achats', x: x + dx, y: moi.h, pour: ['humain'], pose: 'dos' })),
       { service: 'achats', x: moi.porte + 9, y: moi.h, places: 3, pour: ['humain'], cache: true },
       { service: 'abri', x: moi.porte - 4, y: moi.h },
     ]
   },
-  chemins: (moi) => [...cheminsImmeuble(moi), { type: 'interieur', piece: 'couture', points: [[moi.boutique.x + 9, moi.sol], [moi.boutique.x + moi.boutique.l - 9, moi.sol]] }],
+  chemins: (moi) => {
+    const { x, l } = moi.boutique, porte = seuil(moi)
+    return [...cheminsImmeuble(moi), ...accesPiece(moi, 0, 'couture'), { type: 'interieur', piece: 'couture', points: [[Math.min(porte, x + 9), moi.sol], [Math.max(porte, x + l - 9), moi.sol]] }]
+  },
   // Aucun câble accroché au ras de la baie
   accroches: (moi) => accrochesImmeuble(moi).filter((a) => a.y < plancher(moi, 1)),
   toitLibre: toitLibreImmeuble,
@@ -59,6 +63,8 @@ export default definirTruc({
       p.rect(x, haut, l, sol - haut, '#2f6a70')
       p.brille(x + 2, haut + 1, l - 4, sol - haut - 1, '#5c9a9c')
       p.brille(x + 2, haut + 1, l - 4, 2, '#437a80')
+
+      portePiece(p, moi, sol)
 
       // Mur de bobines, au-dessus de la machine
       for (const [k, by] of [sol - 35, sol - 31, sol - 27].entries()) {

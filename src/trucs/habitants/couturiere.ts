@@ -1,13 +1,11 @@
-import { definirTruc, dessinerPersonne, HABITS, POSES_ARTISAN, POSES_PERSONNE, STYLES_PERSONNE, tirerPersonne } from '@/kit'
+import { CHEMINS_DEHORS, definirTruc, dessinerPersonne, ENVIES_DEHORS, etatsDehors, HABITS, POSES_ARTISAN, POSES_PERSONNE, REACTIONS_DEHORS, STYLES_PERSONNE, tirerPersonne } from '@/kit'
 
-const { debout, marcher } = POSES_PERSONNE
-
-/** Elle ne quitte pas son atelier : elle coud, épingle, coupe, et admire le résultat. */
+/** Elle coud, épingle, coupe, admire le résultat, et sort parfois prendre l'air. */
 export default definirTruc({
   id: 'couturiere',
   nom: 'Couturière',
   categorie: 'habitant',
-  etiquettes: ['artisan'],
+  etiquettes: ['artisan', 'humain', 'pote'],
   apparition: { ou: ['interieur'], piece: 'couture', frequence: 0, min: 1, max: 1 },
 
   // Son visage et ses cheveux ne changent jamais ; ses vêtements, à chaque ville.
@@ -19,23 +17,27 @@ export default definirTruc({
   taille: { l: 14, h: 22 },
   auToucher: { dit: ['lolz'] },
 
-  recherche: { couture: 'couture', essayage: 'essayage', coupe: 'decoupe' },
-  deplacement: { mode: 'chemins', vitesse: [9, 9], emprunte: ['interieur'] },
+  recherche: { ...ENVIES_DEHORS, couture: 'couture', essayage: 'essayage', coupe: 'decoupe' },
+  deplacement: { mode: 'chemins', vitesse: [12, 12], emprunte: CHEMINS_DEHORS },
+  chezSoi: { absence: [70, 140], retour: 'rentrer' },
+  rencontre: { avec: 'pote', connait: 1, toujours: true, duree: [10, 18] },
+  reactions: REACTIONS_DEHORS,
   comportement: {
     depart: 'coudre',
     etats: {
+      ...etatsDehors('coudre'),
       coudre: { action: 'utiliser', besoin: 'couture', duree: [20, 40], puis: { montrer: 2, epingler: 2, couper: 1 } },
-      montrer: { action: 'attendre', pose: 'montrer', duree: [5, 8], puis: { epingler: 2, coudre: 1 } },
+      montrer: { action: 'attendre', pose: 'montrer', duree: [5, 8], puis: { epingler: 2, coudre: 1, sortir: 2 } },
       epingler: { action: 'utiliser', besoin: 'essayage', duree: [10, 20], puis: { couper: 2, coudre: 2, souffler: 1 } },
-      couper: { action: 'utiliser', besoin: 'coupe', duree: [10, 20], puis: { coudre: 4, souffler: 1 } },
-      souffler: { action: 'attendre', duree: [3, 6], puis: 'coudre' },
+      couper: { action: 'utiliser', besoin: 'coupe', duree: [10, 20], puis: { coudre: 3, souffler: 1, sortir: 1 } },
+      souffler: { action: 'attendre', duree: [3, 6], puis: { coudre: 1, sortir: 1 } },
     },
   },
 
   apparence: {
     styles: STYLES_PERSONNE,
     asymetrique: true,
-    poses: { debout: debout!, marcher: marcher!, ...POSES_ARTISAN },
+    poses: { ...POSES_PERSONNE, ...POSES_ARTISAN },
     dessiner: dessinerPersonne,
   },
 })

@@ -4,7 +4,7 @@ import type { Monde } from '@/moteur/monde'
 import type { TypeChemin } from '@/moteur/types'
 import type { Scene } from './scene'
 
-const COULEURS: Record<TypeChemin, string> = { trottoir: '#5cff9d', escalier: '#ffcf4a', balcon: '#4de8ff', toit: '#ff5ce1', auvent: '#b79cff', facade: '#ff8a4a', ascenseur: '#7affff', saut: '#ffffff55', interieur: '#ffcf6e' }
+const COULEURS: Record<TypeChemin, string> = { trottoir: '#5cff9d', escalier: '#ffcf4a', balcon: '#4de8ff', toit: '#ff5ce1', auvent: '#b79cff', facade: '#ff8a4a', ascenseur: '#7affff', saut: '#ffffff55', interieur: '#ffcf6e', couloir: '#8a88b2' }
 
 export interface OptionsDebug { etats: boolean; chemins: boolean; offres: boolean }
 

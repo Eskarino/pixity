@@ -45,7 +45,7 @@ export const tirerPersonne = (a: Alea) => ({
 export type Personne = ReturnType<typeof tirerPersonne> & Details
 /** Ce qui ne se tire pas au sort : à ajouter à la main pour un personnage unique (voir `couturiere.ts`). */
 export interface Details {
-  /** Boucles d'oreilles, à l'oreille gauche seulement : on ne les voit que sur ce profil (demande `apparence.asymetrique`). */
+  /** Boucles d'oreilles, à l'oreille gauche seulement : visibles sur ce profil, et à gauche quand on est vu de dos (demande `apparence.asymetrique`). */
   boucles?: string[]
   /** Mètre ruban autour du cou */
   metre?: string
@@ -274,6 +274,8 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   if (m.metre) { p.rect(bx + 1, haut, s.bl - 2, 1, m.metre); if (!dos) { p.rect(bx + 1, haut + 1, 1, 4, m.metre); p.rect(bx + 4, haut + 1, 1, 3, m.metre); p.rect(bx + 1, haut + 2, 1, 1, '#5a4a20') } }
   // Tourné à gauche, c'est son profil gauche que l'on voit.
   if (m.boucles && sens === -1 && !dos) m.boucles.forEach((c, i) => p.brille(tx + (i % 3 === 2 ? 0 : 1), ht + (grand ? 3 : 2) + i, 1, 1, c))
+  // De dos, l'oreille gauche est à gauche de l'écran, même quand l'image est retournée.
+  if (m.boucles && dos) m.boucles.forEach((c, i) => p.brille(sens === -1 ? tx + tl : tx - 1, ht + (grand ? 3 : 2) + i, 1, 1, c))
   if (m.coiffure === 'chignon') { T(dos ? tl / 2 - 1 : 0, -4, 3, 3, chv); T(dos ? tl / 2 : 1, -4, 1, 1, chvC) }
   if (m.coiffure === 'crete') { T(dos ? tl / 2 - 1 : 0, -4, dos ? 2 : tl - 1, 3, m.neon); T(dos ? tl / 2 - 1 : 1, -5, dos ? 1 : tl - 3, 1, nuance(m.neon, 0.4)) }
 

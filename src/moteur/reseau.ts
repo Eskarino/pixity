@@ -11,7 +11,9 @@ export interface Segment { type: TypeChemin; x1: number; y1: number; x2: number;
 const TOLERANCE = 1.5
 const SAUT_MAX = 34
 /** Un chemin pénible « coûte » plus que sa longueur : on ne grimpe pas pour rien. */
-const PEINE: Record<TypeChemin, number> = { trottoir: 1, escalier: 1.2, balcon: 1, toit: 1, auvent: 1, facade: 1.6, ascenseur: 0.4, saut: 1.6, interieur: 1 }
+const PEINE: Record<TypeChemin, number> = { trottoir: 1, escalier: 1.2, balcon: 1, toit: 1, auvent: 1, facade: 1.6, ascenseur: 0.4, saut: 1.6, interieur: 1, couloir: 1 }
+/** Un chemin qui appartient à une pièce n'est ouvert qu'à ceux qui y vivent. */
+const ouvert = (a: Arete, types: readonly TypeChemin[], piece?: string) => types.includes(a.type) && (!a.piece || a.piece === piece)
 const SAUTABLES: TypeChemin[] = ['balcon', 'toit', 'facade', 'auvent']
 
 /** Graphe de tous les chemins de la ville, qui boucle horizontalement. */
@@ -92,10 +94,11 @@ export class Reseau {
     return { x: this.boucler(n.x + e.dx * t), y: n.y + e.dy * t }
   }
 
-  plusProche(x: number, y: number, types: readonly TypeChemin[]): Lieu | null {
+  /** `piece` : celle où vit celui qui demande. */
+  plusProche(x: number, y: number, types: readonly TypeChemin[], piece?: string): Lieu | null {
     let mieux: Lieu | null = null, min = Infinity
     this.aretes.forEach((e, arete) => {
-      if (e.type === 'saut' || !types.includes(e.type)) return
+      if (e.type === 'saut' || !ouvert(e, types, piece)) return
       const n = this.noeuds[e.a]!
       const ex = this.ecart(n.x, x), ey = y - n.y
       const t = Math.max(0, Math.min(1, (ex * e.dx + ey * e.dy) / (e.long * e.long)))
@@ -105,12 +108,12 @@ export class Reseau {
     return mieux
   }
 
-  /** Lieu au hasard sur ces chemins, r dans [0, 1[. `piece` : seulement dans cette pièce. */
+  /** Lieu au hasard sur ces chemins, r dans [0, 1[. `piece` : celle où vit celui qui demande. */
   auHasard(types: readonly TypeChemin[], r: number, piece?: string): Lieu | null {
     const cle = `${types.join()}|${piece ?? ''}`
     let choix = this.tirages.get(cle)
     if (!choix) {
-      const possibles = this.aretes.map((e, i) => [e, i] as const).filter(([e]) => types.includes(e.type) && (!piece || e.piece === piece))
+      const possibles = this.aretes.map((e, i) => [e, i] as const).filter(([e]) => ouvert(e, types, piece))
       this.tirages.set(cle, (choix = { possibles, total: possibles.reduce((s, [e]) => s + e.long, 0) }))
     }
     let reste = r * choix.total
@@ -122,7 +125,7 @@ export class Reseau {
   }
 
   /** Calcule tous les trajets possibles depuis un lieu. */
-  explorer(depart: Lieu, types: readonly TypeChemin[]): Trajets {
+  explorer(depart: Lieu, types: readonly TypeChemin[], piece?: string): Trajets {
     const cout = new Array<number>(this.noeuds.length).fill(Infinity)
     const via = new Array<number>(this.noeuds.length).fill(-1)
     const afaire = new Set<number>()
@@ -136,7 +139,7 @@ export class Reseau {
       afaire.delete(ici)
       for (const i of this.noeuds[ici]!.aretes) {
         const e = this.aretes[i]!
-        if (!types.includes(e.type)) continue
+        if (!ouvert(e, types, piece)) continue
         const la = e.a === ici ? e.b : e.a
         const c = cout[ici]! + e.long * PEINE[e.type]
         if (c < cout[la]!) { cout[la] = c; via[la] = i; afaire.add(la) }

@@ -162,7 +162,7 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
 
 /**
  * Change le nombre d'habitants d'une ville qui vit déjà : les nouveaux apparaissent, ceux en trop s'en vont.
- * `foule` multiplie tous les trucs qui se déplacent et portent l'étiquette « humain ».
+ * `foule` multiplie tous les trucs qui se déplacent et portent l'étiquette « humain », sauf ceux qui ont un chez-soi.
  */
 export function reglerFoule(m: Monde, trucs: DefTruc[], foule: number) {
   for (const t of trucs) {
@@ -177,7 +177,7 @@ export function reglerFoule(m: Monde, trucs: DefTruc[], foule: number) {
     m.attacher(t, nombre(m, t) - la, (i) => `foule${i}-${m.temps}`)
   }
 }
-const humain = (t: DefTruc) => !!t.etiquettes?.includes('humain')
+const humain = (t: DefTruc) => !!t.etiquettes?.includes('humain') && !t.chezSoi
 
 function nombre(m: Monde, t: DefTruc, foule = 1): number {
   const moyenne = (t.apparition.frequence * m.largeur) / ECRAN
@@ -190,7 +190,7 @@ function poserDecors(m: Monde, t: DefTruc) {
   if (installe) {
     m.offres.filter((o) => o.def.service === installe).forEach((o, i) => {
       const p = m.positionOffre(o)
-      m.ajouter(t, String(i), { x: p.x, y: p.y, z: o.proprio.z + 0.5, zone: t.apparition.ou[0] })
+      m.ajouter(t, String(i), { x: p.x, y: p.y, z: o.proprio.z + 0.5, piece: o.def.piece, zone: t.apparition.ou[0] })
     })
     return
   }

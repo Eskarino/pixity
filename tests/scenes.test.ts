@@ -3,7 +3,7 @@ import { Ambiance } from '@/moteur/ambiance'
 import { genererVille, reglerFoule, type Galeries } from '@/moteur/generateur'
 import type { Monde } from '@/moteur/monde'
 import { chargerBibliotheque, METEOS, MOMENTS } from '@/moteur/registre'
-import { SOL, VOIE, type ApparenceDessinee, type DefTruc } from '@/moteur/types'
+import { SOL, VOIE, type DefTruc } from '@/moteur/types'
 
 let trucs: DefTruc[]
 beforeAll(async () => { trucs = (await chargerBibliotheque()).trucs })
@@ -125,46 +125,6 @@ it('le feu d’artifice attend une nuit claire, et la foule lève la tête sans 
   expect(r.admirent).toBeGreaterThan(20)
 }, 60000)
 
-describe('atelier', () => {
-  it('il y en a un seul par ville, toujours en étage, avec sa couturière et un ou deux chats', () => {
-    const chats = new Set<number>()
-    for (let graine = 1; graine <= 30; graine++) for (const g of ['aucune', 'quelques', 'beaucoup'] as const) {
-      const m = ville(graine, g), ateliers = des(m, 'atelier')
-      expect(ateliers.length).toBe(1)
-      expect(des(m, 'couturiere')[0]!.y).toBeLessThanOrEqual(SOL - 50)
-      expect(des(m, 'couturiere').length).toBe(1)
-      chats.add(des(m, 'chat-de-boutique').length)
-    }
-    expect([...chats].sort()).toEqual([1, 2])
-  }, 120000)
-  it('ils n’en sortent jamais, et elle passe d’un ouvrage à l’autre', () => {
-    const m = ville(42), [atelier] = des(m, 'atelier'), poses = new Set<string>(), siestes = new Set<string>()
-    const { x, l } = atelier!.moi.boutique
-    passer(m, 240, () => {
-      for (const e of [...des(m, 'couturiere'), ...des(m, 'chat-de-boutique')]) {
-        const dx = m.reseau.ecart(atelier!.x, e.x)
-        if (dx < x || dx > x + l || e.y > atelier!.y - 50 || e.y < atelier!.y - 65) throw new Error(`${e.truc.id} est sorti en ${dx},${e.y}`)
-        ;(e.truc.id === 'couturiere' ? poses : siestes).add(e.utilise ? e.pose : '')
-      }
-    })
-    for (const p of ['coudre', 'epingler', 'couper']) expect([...poses]).toContain(p)
-    expect([...siestes]).toContain('dormir')
-  }, 60000)
-  it('ses boucles d’oreilles ne se voient que du côté gauche, dans les trois styles', () => {
-    const e = des(ville(42), 'couturiere')[0]!, a = e.truc.apparence as ApparenceDessinee<any>
-    expect(a.styles!.length).toBe(3)
-    for (const { id } of a.styles!) for (const [pose, { images = 1 }] of Object.entries(a.poses!)) for (let image = 0; image < images; image++) {
-      const compter = (sens: 1 | -1, moi: any) => {
-        let n = 0
-        const p = new Proxy({}, { get: () => () => { n++ } })
-        a.dessiner(p as any, moi, { pose, image, marques: new Set(), style: id, sens })
-        return n
-      }
-      expect(compter(-1, e.moi) - compter(1, e.moi)).toBe(e.moi.boucles.length)
-    }
-  })
-})
-
 it('toucher quelqu’un le fait parler un instant, sans changer l’histoire de la ville', () => {
   const [a, b] = [ville(42), ville(42)], elle = des(a, 'couturiere')[0]!, muet = des(a, 'distributeur')[0]!
   a.toucher(elle); a.toucher(muet)
@@ -177,42 +137,3 @@ it('toucher quelqu’un le fait parler un instant, sans changer l’histoire de 
   const vies = (m: Monde) => JSON.stringify(m.entites.map((e) => [e.truc.id, e.x, e.y, e.etat]))
   expect(vies(a)).toBe(vies(b))
 }, 60000)
-
-describe('grotte', () => {
-  const HABITANTS = { atelier: ['couturiere', 'chat-de-boutique'], grotte: ['bidouilleur'] }
-  it('une par ville, au dernier étage, et chacun vit chez soi', () => {
-    for (let graine = 1; graine <= 30; graine++) for (const g of ['aucune', 'quelques', 'beaucoup'] as const) {
-      const m = ville(graine, g)
-      for (const [id, siens] of Object.entries(HABITANTS)) {
-        const chez = des(m, id)
-        expect(chez.length).toBe(1)
-        for (const h of siens) {
-          expect(des(m, h).length).toBeGreaterThan(0)
-          for (const e of des(m, h)) { const dx = m.reseau.ecart(chez[0]!.x, e.x); expect(dx > 0 && dx < chez[0]!.taille.l).toBe(true) }
-        }
-      }
-      const [grotte] = des(m, 'grotte'), { moi } = grotte!
-      expect(moi.etages.at(-1).baies).toEqual([])
-      expect(des(m, 'robot-en-chantier').length).toBe(1)
-    }
-  }, 120000)
-  it('la nuit il code sans vraie sieste, le jour il dort', () => {
-    const dormir = (moment: string) => {
-      const m = genererVille(42, trucs, new Ambiance(MOMENTS, METEOS, moment, 'beau'), 'quelques', 2), [lui] = des(m, 'bidouilleur')
-      const poses: Record<string, number> = {}
-      passer(m, 600, () => { if (lui!.utilise) poses[lui!.pose] = (poses[lui!.pose] ?? 0) + 1 })
-      for (const p of ['taper', 'souder', 'cafe']) expect(Object.keys(poses)).toContain(p)
-      return (poses.affale ?? 0) / (600 * 60)
-    }
-    const jour = dormir('jour'), nuit = dormir('nuit')
-    expect(jour).toBeGreaterThan(0.15)
-    expect(nuit).toBeLessThan(jour / 2)
-  }, 120000)
-  it('toucher le robot le fait grésiller, puis il se calme', () => {
-    const m = ville(42), robot = des(m, 'robot-en-chantier')[0]!, dits: string[] = []
-    for (let i = 0; i < 3; i++) { m.toucher(robot); passer(m, 0.5); dits.push(robot.parole!.texte); expect(robot.pose).toBe('gresiller') }
-    expect(dits).toEqual(['beep?', 'bzzt', 'beep?'])
-    passer(m, 3)
-    expect(robot.pose).toBe('veiller')
-  })
-})

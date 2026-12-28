@@ -9,7 +9,7 @@ export const PAS = 1 / 60
 /** Secondes pendant lesquelles une bulle reste affichée */
 const DUREE_PAROLE = 2.2
 
-interface Reglage extends Partial<Place> { x?: number; y?: number; z?: number; lieu?: Lieu | null; altitude?: number; plan?: PlanVille; zone?: Zone }
+interface Reglage extends Partial<Place> { x?: number; y?: number; z?: number; lieu?: Lieu | null; piece?: string; altitude?: number; plan?: PlanVille; zone?: Zone }
 
 /** Un plan éloigné défile moins vite, en largeur comme en hauteur. L'horizon, lui, ne défile pas. */
 export const PARALLAXE: Record<PlanVille, { x: number; y: number }> = { rue: { x: 1, y: 1 }, 'ciel-moyen': { x: 0.65, y: 0.85 }, 'ciel-lointain': { x: 0.32, y: 0.65 }, horizon: { x: 0, y: 0.3 } }
@@ -47,6 +47,7 @@ export class Monde {
       vitesse: vitesse ? alea.entre(...vitesse) : 0, allure: 1, marques: new Set(), reactions: [],
       lieu: r.lieu ?? null, route: [], dx: 0, dy: 0, profondeur: Math.round(alea.entre(...(truc.apparition.profondeur ?? [5, 26]))), altitude: r.altitude ?? 0,
       cible: null, utilise: false, tTrajet: 0, poseOffre: undefined, geste: null, gesteApres: 0,
+      piece: r.piece, chezLui: null, rentreApres: 0,
       meneur: null, compagnon: null, bavarde: null, bavardeApres: 0, parole: null, touches: 0,
     }
     if (e.lieu) {
@@ -121,7 +122,7 @@ export class Monde {
   /** Donne à `n` exemplaires quelqu'un à suivre, parmi ceux qui sont seuls. */
   attacher(truc: DefTruc, n: number, cle: (i: number) => string) {
     for (let i = 0; i < n; i++) {
-      const seuls = this.entites.filter((e) => e.lieu && !e.partant && !e.meneur && !e.compagnon && e.truc !== truc && e.truc.etiquettes?.includes(truc.apparition.avec!))
+      const seuls = this.entites.filter((e) => e.lieu && !e.partant && !e.meneur && !e.compagnon && !e.truc.chezSoi && e.truc !== truc && e.truc.etiquettes?.includes(truc.apparition.avec!))
       if (!seuls.length) return
       const e = this.faireVenir(truc, cle(i))
       if (e) former(this, new Alea(this.graine, 'maitre', truc.id, cle(i)).choisir(seuls), e)

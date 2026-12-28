@@ -6,22 +6,19 @@ Des idées, pas des promesses. Rien ici n'est à faire sans en avoir reparlé. Q
 
 ## Ordre conseillé
 
-1. CnC Girl et AI guy sortent : premier essai, à deux, d'une vie avec un chez-soi.
-2. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
-3. Moins de boutiques, plus de choix pour manger : les immeubles d'habitation préparent la suite.
-4. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
+1. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
+2. Moins de boutiques, plus de choix pour manger : les immeubles d'habitation préparent la suite.
+3. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
 
 Les styles de Lofity sont indépendants : à faire n'importe quand.
 
 ## Pixity
 
-### CnC Girl et AI guy sortent (moyen)
-- Relier leur pièce à la rue : une porte et l'escalier de l'immeuble. Aujourd'hui, `interieur` n'est relié à rien, exprès.
-- Capacité générale à créer : un chez-soi. On en sort par envie, on y revient toujours, et personne d'autre n'y entre.
-- Ils cherchent alors `repas` et `verre` comme les passants. Un mot sur la vitrine quand ils sont absents (« BACK SOON »).
-- Ce sont des potes : s'ils se croisent, ils discutent à tous les coups. Pourraient aussi se retrouver au même bar.
+### CnC Girl et AI guy se donnent rendez-vous (petit)
+- Ils sortent chacun de leur côté, et discutent s'ils se croisent. Ils pourraient aussi se retrouver au même bar.
 
 ### Une vie pour chacun (gros)
+- La capacité `chezSoi` existe déjà : CnC Girl et AI guy s'en servent.
 - Chaque passant reçoit un logement, un travail et des habitudes, tirés de la graine : travail, sortie, maison, et on recommence.
 - Piste retenue pour en parler : des durées propres à chacun, pas des horaires. L'heure ne fait que pencher la balance (on dort plutôt la nuit). Ça marche aussi quand le visiteur bloque la ville sur « Nuit », et personne ne bouge en même temps.
 - Les boutiques ont un vrai vendeur, qui arrive et repart.

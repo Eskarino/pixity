@@ -56,11 +56,17 @@ export interface Entite {
   geste: { avec: Entite; pose: string; reste: number } | null
   gesteApres: number
 
+  /** Pièce où il est installé (décor), et s'il est chez lui (habitant ; null : pas encore regardé) */
+  piece: string | undefined
+  chezLui: boolean | null
+  /** Moment à partir duquel il est temps de rentrer */
+  rentreApres: number
+
   /** Duo : le meneur décide, son compagnon le suit. */
   meneur: Entite | null
   compagnon: Entite | null
   /** Discussion en cours */
-  bavarde: { avec: Entite; reste: number } | null
+  bavarde: { avec: Entite; reste: number; dx: number } | null
   /** Moment à partir duquel il peut de nouveau s'arrêter discuter */
   bavardeApres: number
 }

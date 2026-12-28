@@ -13,7 +13,7 @@ npm run build    # version à publier, dans dist/
 
 L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&moment=nuit&meteo=pluie&galeries=beaucoup&passants=5`. Sans graine, la ville est tirée au hasard à chaque visite. Sans rien préciser d'autre, elle s'ouvre au crépuscule, avec le jour et la météo en cycle ; un lien qui fixe `moment` ou `meteo` le garde, sauf si on ajoute `cycle` ou `cycle-meteo`.
 
-`passants` vaut 0.5, 1, 2 (normal), 3 ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`.
+`passants` vaut 0.5, 1, 2 (normal), 3 ou 5 : il multiplie la `frequence` déclarée. Le réglage agit sur tout ce qui se déplace et porte l'étiquette `humain`, sauf ceux qui ont un chez-soi.
 
 `style` choisit le dessin des passants : `elances` (normal), `detailles` ou `manga`. Il ne change que l'image : la ville vit exactement de la même façon.
 
@@ -79,7 +79,8 @@ export default definirTruc({
 | `auToucher` | Sa réaction quand le visiteur le touche : `{ dit: ['lolz'] }` affiche une bulle, une phrase à chaque fois ; `etat` lui fait prendre un état de son comportement (voir `robot-en-chantier.ts`) |
 | `fete` | Tant qu'il est là, tout le monde le sait par `contexte.fete` (voir `feu-artifice.ts`) |
 | `laisse` | Lien dessiné jusqu'à la main de celui qu'il suit (voir `chien.ts`) |
-| `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît |
+| `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît. `toujours: true` pour des amis : à tous les coups, même pressés |
+| `chezSoi` | La pièce `apparition.piece` est sa maison : il en sort, y revient toujours, et personne d'autre n'y entre (voir plus bas) |
 
 ### Où apparaître
 
@@ -95,9 +96,14 @@ export default definirTruc({
 
 `min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre. Avec `frequence: 0, min: 1, max: 1`, un bâtiment est unique et toujours là, au-dessus des galeries s'il y en a (voir `atelier.ts`).
 
-`interieur` est le sol d'une pièce, derrière une vitrine. Le bâtiment le déclare dans ses `chemins`, sans le relier au trottoir, et nomme la pièce d'un mot libre : `piece: 'couture'`. Qui demande la même dans `apparition.piece` et n'emprunte que `interieur` y vit et n'en sort jamais (voir `couturiere.ts` et `bidouilleur.ts`).
+`interieur` est le sol d'une pièce, derrière une vitrine. Le bâtiment le déclare dans ses `chemins`, et nomme la pièce d'un mot libre : `piece: 'couture'`. Un chemin qui a une `piece` n'est ouvert qu'à ceux qui demandent la même dans `apparition.piece`. Qui n'emprunte que `interieur` n'en sort jamais (voir `chat-de-boutique.ts`).
 
-`installe: 'chantier'` pose un décor là où un bâtiment offre ce service (voir `robot-en-chantier.ts`).
+Pour qu'un habitant puisse sortir de sa pièce, trois choses :
+- le bâtiment la relie à la rue avec `accesPiece(plan, etage, 'couture')`, que l'immeuble ait un escalier, un ascenseur ou seulement un hall. Un `couloir` est un passage derrière un mur : on y disparaît le temps de le traverser ;
+- l'habitant déclare `chezSoi: { absence: [70, 140], retour: 'rentrer' }` : passé ce temps, il finit ce qu'il faisait et prend l'état `retour`, d'action `rentrer` ;
+- `etatsDehors`, `ENVIES_DEHORS`, `CHEMINS_DEHORS` et `REACTIONS_DEHORS` (`src/kit/sortie.ts`) lui donnent la vie d'un passant une fois dehors (voir `couturiere.ts` et `bidouilleur.ts`).
+
+`installe: 'chantier'` pose un décor là où un bâtiment offre ce service (voir `robot-en-chantier.ts`). Si l'offre nomme une `piece`, le décor porte la marque `occupe` tant que son habitant est chez lui (voir `ecriteau.ts`).
 
 `avec: 'humain'` attache chaque exemplaire à quelqu'un qui porte cette étiquette : il le suit partout, l'attend dehors, et part avec lui (voir `chien.ts`).
 
@@ -118,7 +124,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`, `ecriteau`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
@@ -130,6 +136,7 @@ Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (con
 | `marcher` | Flâne sur les chemins `sur` (le trottoir par défaut) |
 | `voler` | Croise dans le ciel |
 | `rouler` | File tout droit, à hauteur constante |
+| `rentrer` | Retourne dans sa pièce, d'aussi loin qu'il soit |
 | `utiliser` | Cherche de quoi satisfaire `besoin`, y va, en profite pendant `duree` |
 
 `puis` donne l'état suivant, ou des poids : `{ flaner: 3, dormir: 1 }`. `'partir'` fait quitter la ville. `sinon` sert quand rien n'a été trouvé.
@@ -143,7 +150,7 @@ reactions: [
 ]
 ```
 
-Le contexte `c` contient `moment`, `meteo`, `heure` (0 à 24), puis `nuit`, `pluie`, `brume`, `vent`, `orage`, `mouille` et `fete` (de 0 à 1). Une `marque` est transmise au dessin (`marques.has('parapluie')`), `vitesse` multiplie l'allure, `etat` interrompt l'activité en cours, sauf pour ceux qui sont occupés si `saufOccupe` vaut `true`.
+Le contexte `c` contient `moment`, `meteo`, `heure` (0 à 24), puis `nuit`, `pluie`, `brume`, `vent`, `orage`, `mouille` et `fete` (de 0 à 1). Une `marque` est transmise au dessin (`marques.has('parapluie')`), `vitesse` multiplie l'allure, `dehors: true` la réserve à celui qui est sorti de chez lui, `etat` interrompt l'activité en cours, sauf pour ceux qui sont occupés si `saufOccupe` vaut `true`.
 
 ### Dessiner
 
