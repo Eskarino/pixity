@@ -4,6 +4,8 @@ Ville pixel art cyberpunk japonaise, vivante, dans le navigateur. TypeScript, Pi
 
 Le `README.md` explique comment ajouter un truc, une météo ou un moment : le lire avant d'ajouter quoi que ce soit, et le tenir à jour.
 
+Les idées en attente sont dans `BACKLOG.md` : y ajouter ce que l'utilisateur garde pour plus tard, en retirer ce qui est fait. Ne rien y piocher sans lui en parler.
+
 ## Avec l'utilisateur
 
 - Répondre en français, en tutoyant, sans jargon inutile. Il teste souvent depuis son téléphone.
@@ -36,6 +38,7 @@ Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : 
 - `src/rendu/` : `scene.ts` (plans, cadrage, lumière), `pinceau.ts` (outils de dessin), `megalopole.ts` (horizon)
 - `src/kit/` : ce qu'un truc importe
 - `src/pages/` : la ville, le catalogue, le menu et les gestes
+- Personnages uniques : **CnC Girl** est la couturière de Cats'n'Cast (`couturiere.ts`, `atelier.ts`), **AI guy** le bidouilleur de l'AI Shop (`bidouilleur.ts`, `grotte.ts`)
 - Dessin : `rect` est teinté par l'heure, `brille` et `halo` s'allument la nuit. Le sol est à y = 250, une galerie 82 pixels plus haut.
 
 ## Vérifier à l'œil
