@@ -186,6 +186,12 @@ Poses que le moteur demande : `debout`, `marcher`, `courir`, `grimper`, `sauter`
 
 `src/kit/immeuble.ts` fournit étages, balcons, avancées, escalier extérieur et toits (`terrasse`, `tuiles`, `gradin`, `piste`), avec leurs chemins et leurs offres. Il reste à dessiner le rez-de-chaussée dans `moi.boutique` : les fichiers de `src/trucs/batiments/` servent d'exemples.
 
+### Un nouveau restaurant
+
+`definirRestaurant` (`src/kit/restaurant.ts`) apporte l'immeuble, le comptoir, les tabourets et les offres de `repas`. Il reste les couleurs, l'enseigne et deux dessins : `salle` (derrière le comptoir) et `facade` (devant). `cuisinier`, `noren` et `lanterne` aident à les remplir. Le plus court exemple est `sushi.ts` ; `izakaya.ts` montre un `geste` partagé entre voisins.
+
+Tous les restaurants se partagent une `frequence` totale de 1 : en ajouter un, c'est baisser celle des autres. La ville a alors plus de choix, pas plus de restaurants. Un test le vérifie.
+
 ## Ajouter une météo ou un moment
 
 Même principe : un fichier dans `src/meteos/` ou `src/moments/`, et le bouton apparaît.

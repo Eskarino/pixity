@@ -349,7 +349,7 @@ describe('styles', () => {
 describe('ajouter un truc sans toucher au reste', () => {
   it('un nouveau fournisseur est trouvé par ceux qui cherchent', () => {
     const stand = minimal({ id: 'stand', offre: [{ service: 'repas', x: 5, y: 10 }] })
-    const m = ville(9, [...trucs.filter((t) => t.id !== 'ramen'), stand])
+    const m = ville(9, [...trucs.filter((t) => !t.etiquettes?.includes('restaurant')), stand])
     let servi = false
     passer(m, 180, () => { servi ||= m.entites.some((e) => e.utilise && e.cible?.proprio.truc === stand) })
     expect(servi).toBe(true)

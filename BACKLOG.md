@@ -7,7 +7,7 @@ Des idées, pas des promesses. Rien ici n'est à faire sans en avoir reparlé. Q
 ## Ordre conseillé
 
 1. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
-2. Moins de boutiques, plus de choix pour manger : les immeubles d'habitation préparent la suite.
+2. Moins de boutiques : les immeubles d'habitation préparent la suite.
 3. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
 
 Les styles de Lofity sont indépendants : à faire n'importe quand.
@@ -32,10 +32,8 @@ Les styles de Lofity sont indépendants : à faire n'importe quand.
 - Une capacité à ajouter : éviter deux boutiques identiques côte à côte.
 - Vérifier qu'il reste assez de places pour manger et boire.
 
-### Manger autre chose que des ramen (petit par restaurant)
-- Le ramen est le seul restaurant, et le bâtiment le plus fréquent. Partager son poids entre tous, sans en ajouter.
-- Sortir d'abord le comptoir, le cuisinier et les tabourets dans le kit, pour que chaque restaurant soit un petit fichier.
-- Sushi (tapis roulant), thaï (wok et flammes), puis izakaya à brochettes, tacos, pizza, café à bubble tea.
+### D'autres restaurants (petit par restaurant)
+- Ramen, sushi, thaï et izakaya existent. À venir : tacos, pizza, café à bubble tea, avec `definirRestaurant` et en partageant le même poids.
 - Des chariots de rue, qui nourrissent sans prendre un immeuble.
 - Plus tard : chacun son plat préféré.
 
