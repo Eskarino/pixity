@@ -43,5 +43,5 @@ Un push sur `main` ou sur `claude/...` lance `.github/workflows/deployer.yml` : 
 Toujours regarder une capture avant d'envoyer un changement visible, de jour et de nuit, et en 390 × 844 si l'interface change. Playwright convient (l'installer hors du projet), avec `--use-angle=swiftshader --enable-unsafe-swiftshader` sans carte graphique.
 
 - Adresse : `?graine=42&fixe&sansmenu&moment=nuit&meteo=pluie&passants=5&galeries=aucune&vue=220&x=900`. `fixe` arrête le défilement.
-- Un truc seul : `catalogue.html?truc=lampadaire`
+- Un truc seul : `catalogue.html?truc=distributeur`
 - En développement, `window.ville` donne `{ scene, monde }`. `monde.pas()` avance d'un soixantième de seconde : pratique pour atteindre une situation rare.

@@ -4,7 +4,7 @@ import { accrochesImmeuble, cheminsImmeuble, definirTruc, dessinerImmeuble, ecla
 const MURET = 7
 const FILS = ['#ff4d6d', '#ffb03a', '#ffe27a', '#5cff9d', '#4de8ff', '#4a8af0', '#9d7bff', '#ff5ce1', '#f4f2ff']
 
-/** L'atelier occupe le premier étage, hors de portée des lampadaires ; en bas, une boutique de tissus. */
+/** L'atelier occupe le premier étage ; en bas, une boutique de tissus. */
 export default definirTruc({
   id: 'atelier',
   nom: 'Cats\'n\'Cast, atelier DIY',

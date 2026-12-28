@@ -147,9 +147,9 @@ describe('heure, sauts et profondeur', () => {
     expect(m.entites.filter((e) => e.bavarde).length).toBeLessThan(20)
   })
 
-  it('les lampadaires sont espacés régulièrement tout autour de la ville', () => {
+  it('un truc à espacement régulier fait tout le tour de la ville', () => {
     for (const graine of [1, 7, 42, 1798]) {
-      const m = ville(graine), xs = m.entites.filter((e) => e.truc.id === 'lampadaire').map((e) => e.x).sort((p, q) => p - q)
+      const m = ville(graine, [...trucs, minimal({ id: 'borne', apparition: { ou: ['trottoir'], frequence: 0, espacement: 125 } })]), xs = m.entites.filter((e) => e.truc.id === 'borne').map((e) => e.x).sort((p, q) => p - q)
       expect(xs.length).toBeGreaterThan(8)
       xs.forEach((x, i) => { const d = (xs[(i + 1) % xs.length]! - x + m.largeur) % m.largeur; expect(d).toBeGreaterThan(90); expect(d).toBeLessThan(165) })
     }

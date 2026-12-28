@@ -69,7 +69,7 @@ export default definirTruc({
 | `apparence` | Dessin par code ou planche PNG |
 | `offre` | Ce qu'il propose aux autres |
 | `chemins` | Surfaces où l'on peut marcher ou grimper (bâtiments, décors) |
-| `eclaire` | La lumière qu'il jette sur les passants la nuit (voir `lampadaire.ts` ; `eclaireBoutique` pour une vitrine) |
+| `eclaire` | La lumière qu'il jette sur les passants la nuit (voir `musicien.ts` ; `eclaireBoutique` pour une vitrine) |
 | `accroches` | Bâtiment : points de la façade où tendre un câble ou une banderole (`accrochesImmeuble` les place entre les fenêtres) |
 | `recherche` | Ses besoins, et le service qui répond à chacun |
 | `deplacement` | `chemins` (avec la liste de ceux qu'il emprunte) ou `vol`. Absent : il ne bouge pas |
@@ -101,7 +101,7 @@ export default definirTruc({
 
 `profondeur` place un décor entre la façade (0) et la chaussée (40). À partir de 25, il est au bord de la chaussée et ne gêne plus les boutiques. `ecart: 500` éloigne les exemplaires les uns des autres (voir `musicien.ts`).
 
-`espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard (voir `lampadaire.ts`).
+`espacement: 125` pose un exemplaire tous les 125 pixels du trottoir, au lieu de places au hasard.
 
 `tendu: [55, 190]`, avec `aerien`, tend le truc entre les `accroches` de deux bâtiments distants de 55 à 190 pixels. `creer` reçoit la distance (`place.largeur`), le `denivele` et le `degagement` sous le câble ; `tendreCable`, `yCable` et `crochet` s'occupent du reste (voir `cables-lanternes.ts`).
 
@@ -214,3 +214,4 @@ Une capacité vraiment nouvelle (nager, danser à deux) s'ajoute une seule fois 
 Ce qui a été retiré de la ville, mais gardé au cas où, sous une étiquette git :
 
 - `archive/rave` : rave party sur un toit (DJ, lasers, passants qui dansent). Pour la remettre : `git cherry-pick archive/rave`.
+- `archive/lampadaires` : lampadaires au bord du trottoir. Pour les remettre : `git cherry-pick archive/lampadaires`.

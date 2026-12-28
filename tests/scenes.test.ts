@@ -166,7 +166,7 @@ describe('atelier', () => {
 })
 
 it('toucher quelqu’un le fait parler un instant, sans changer l’histoire de la ville', () => {
-  const [a, b] = [ville(42), ville(42)], elle = des(a, 'couturiere')[0]!, muet = des(a, 'lampadaire')[0]!
+  const [a, b] = [ville(42), ville(42)], elle = des(a, 'couturiere')[0]!, muet = des(a, 'distributeur')[0]!
   a.toucher(elle); a.toucher(muet)
   expect(elle.parole?.texte).toBe('lolz')
   expect(muet.parole).toBeNull()
