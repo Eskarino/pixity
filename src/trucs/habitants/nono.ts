@@ -11,10 +11,10 @@ export default definirTruc({
   etiquettes: ['ado', 'humain', 'pote', 'dragonniere'],
   apparition: { ou: ['interieur'], piece: 'chambre', frequence: 0, min: 1, max: 1 },
 
-  // Toujours la même : longs cheveux bruns, yeux verts, t-shirt trop grand, jean très large et baskets bordeaux.
+  // Toujours la même : longs cheveux bruns, yeux verts, fine et élancée, t-shirt à bandes, jean qui s'évase et baskets bordeaux.
   creer: (alea) => ({
     ...tirerPersonne(alea),
-    peau: '#f2c8a4', cheveux: '#6a3f26', coiffure: 'long', yeux: '#1fa050', visage: 'rien', tete: 'rien', sac: 'rien', taille: 0, fumeur: false,
+    peau: '#f2c8a4', cheveux: '#6a3f26', coiffure: 'long', yeux: '#1fa050', visage: 'rien', tete: 'rien', sac: 'rien', taille: 0, fine: true, fumeur: false,
     tenue: 'large', haut: '#f4f2ff', bandes: ['#24386e', '#c8283c'], jambes: 'large', bas: '#4a6aa8', chaussures: '#8a2040', semelles: '#ffffff',
     ouvrage: '#3a5aa8', parapluie: '#24386e',
   }),

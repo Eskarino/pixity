@@ -55,6 +55,8 @@ export interface Details {
   /** Couleur du tissu en main dans les poses d'artisan */
   ouvrage?: string
   yeux?: string
+  /** Silhouette fine et droite : buste étroit, longues jambes */
+  fine?: boolean
   /** Bandes en travers du t-shirt, avec la tenue `large` */
   bandes?: string[]
   /** Semelle et bout des baskets, avec les jambes `large` */
@@ -63,7 +65,8 @@ export interface Details {
 
 /** Dessine une personne dans le style de la vue. Pieds à y = 21, milieu à x = 7 (taille conseillée : 14 × 22). */
 export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, m: Personne, { pose, image, marques, style, sens }: Vue) {
-  const s = PROPORTIONS[style] ?? PROPORTIONS.elances!
+  const base = PROPORTIONS[style] ?? PROPORTIONS.elances!, svelte = !!m.fine
+  const s = svelte ? { ...base, bl: 4, ...(base.j > 5 && { b: base.b - 1, j: base.j + 1 }) } : base
   if (pose === 'couche') return dormeur(p, m, image)
   const lit = pose === 'lire', danse = pose === 'danser', large = m.jambes === 'large', ample = m.tenue === 'large'
   const marche = pose === 'marcher' || pose === 'courir', court = pose === 'courir'
@@ -74,7 +77,7 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   const ampleur = marche ? [2, 0, -2, 0][image]! : danse ? [1, 0, -1, 0][image]! : 0
   const j = s.j + (s.j > 5 ? m.taille : 0)
   const hanche = assis ? 15 - (pose === 'assis' ? image : 0) : 21 - j - ((marche || danse) && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
-  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0) + (coud || coupe || tape ? 1 : affale ? 5 : 0)
+  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche && !svelte ? 1 : 0) - (admire ? 1 : 0) + (coud || coupe || tape ? 1 : affale ? 5 : 0)
   const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : coud || lit ? 1 : affale ? 3 + (image >> 1) : prie ? 1 + (image === 3 ? 1 : 0) : banc && image === 3 ? 1 : 0), ht = menton - s.th
   const costume = m.tenue === 'costume', robe = m.tenue === 'robe', yukata = m.tenue === 'yukata', manteau = m.tenue === 'manteau'
   const tissu = costume ? nuance(m.bas, -0.25) : m.haut, clair = nuance(tissu, 0.28), sombre = nuance(tissu, -0.3)
@@ -89,14 +92,15 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     const ton = nuance(c, loin ? -0.3 : 0)
     if (large) {
       // Un jean si large qu'il cache presque les baskets
-      const g = x + d - (loin ? 0 : 1), blanc = nuance(m.semelles ?? '#f4f2ff', loin ? -0.25 : 0), bk = nuance(m.chaussures, loin ? -0.25 : 0)
-      p.rect(x + Math.trunc(d / 2) - (loin ? 0 : 1), hanche, 4, mi, ton)
-      p.rect(g, hanche + mi, 4, h - mi - 2, ton)
-      p.rect(g + 3, hanche + 2, 1, h - 4, nuance(ton, loin ? -0.15 : -0.3))
-      if (!loin) p.rect(g, hanche + 1, 1, h - 3, nuance(ton, 0.16))
-      p.rect(g, pied - 3, 4, 1, nuance(ton, 0.3))
-      p.rect(g, pied - 2, 4, 1, bk); if (!dos) p.rect(g + 3, pied - 2, 1, 1, blanc)
-      p.rect(g, pied - 1, dos ? 4 : 5, 1, blanc)
+      // Étroit aux hanches, il s'évase vers le bas.
+      const l = svelte ? 3 : 4, g = x + d - (loin || (svelte && !dos && !assis && !marche) ? 0 : 1), blanc = nuance(m.semelles ?? '#f4f2ff', loin ? -0.25 : 0), bk = nuance(m.chaussures, loin ? -0.25 : 0)
+      p.rect(svelte ? (loin ? 7 : dos || assis ? x : 5) + Math.trunc(d / 2) : x + Math.trunc(d / 2) - (loin ? 0 : 1), hanche, svelte ? 2 : 4, mi, ton)
+      p.rect(g, hanche + mi, l, h - mi - 2, ton)
+      p.rect(g + l - 1, hanche + (svelte ? mi : 2), 1, h - (svelte ? mi + 2 : 4), nuance(ton, loin ? -0.15 : -0.3))
+      if (!loin) p.rect(g, hanche + (svelte ? mi : 1), 1, h - (svelte ? mi + 2 : 3), nuance(ton, 0.16))
+      p.rect(g, pied - 3, l, 1, nuance(ton, 0.3))
+      p.rect(g, pied - 2, l, 1, bk); if (!dos) p.rect(g + l - 1, pied - 2, 1, 1, blanc)
+      p.rect(g, pied - 1, dos ? l : l + 1, 1, blanc)
       return
     }
     p.rect(x + Math.trunc(d / 2), hanche, 2, mi, ton)
@@ -115,7 +119,7 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   const balance = marche ? [-2, 0, 2, 0][image]! * (court ? 1.5 : 1) : 0
   const manches = ample || m.tenue === 'tshirt' || m.tenue === 'raye' || robe ? 'courtes' : 'longues'
   const bras = (x: number, d: number, loin: boolean, h = s.b - 1) => {
-    const a = nuance(tissu, loin ? -0.4 : -0.14), chair = nuance(m.peau, loin ? -0.3 : 0), mi = Math.ceil(h / 2), l = loin ? 1 : 2
+    const a = nuance(tissu, loin ? -0.4 : -0.14), chair = nuance(m.peau, loin ? -0.3 : 0), mi = Math.ceil(h / 2), l = loin || svelte ? 1 : 2
     p.rect(x, haut + 1, l, mi, a)
     if (!loin) p.rect(x, haut + 1, 1, mi, sombre)
     p.rect(x + Math.trunc(d / 2), haut + 1 + mi, l, h - mi - 1, manches === 'courtes' ? chair : a)
@@ -132,7 +136,8 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   B(0, 0, s.bl, s.b, tissu)
   B(0, 1, 1, s.b - 1, sombre)
   B(s.bl - 1, 1, 1, s.b - 2, clair)
-  if (ample) {
+  if (ample && svelte) m.bandes?.forEach((c, i) => { B(0, 3 + i, s.bl, 1, c); B(0, 3 + i, 1, 1, nuance(c, -0.3)) })
+  else if (ample) {
     // Une taille au-dessus : il déborde sur les côtés et sur les hanches
     const y = hanche + (s.j > 5 && !assis ? 1 : 0) - haut
     B(-1, 1, s.bl + 2, y - 1, tissu); B(-1, 1, 1, y - 1, sombre); B(0, y - 1, s.bl + 1, 1, nuance(tissu, -0.14))
@@ -156,7 +161,7 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     if (yukata) { p.rect(bx, hanche - 3, s.bl, 2, m.neon); p.rect(bx, hanche - 1, s.bl, 1, nuance(m.neon, -0.4)); for (const [x, y] of [[1, 1], [3, 3], [2, 5]]) if (y! < hh - 1) p.rect(bx + x!, hanche + y!, 1, 1, nuance(tissu, 0.55)); if (dos) p.rect(bx + 1, hanche - 4, s.bl - 2, 4, nuance(m.neon, 0.2)) }
   }
   if (!dos) {
-    if (ample) B(3, 0, 2, 1, m.peau)
+    if (ample) B(svelte ? 2 : 3, 0, svelte ? 1 : 2, 1, m.peau)
     if (m.tenue === 'tshirt') { B(3, 2, 2, 2, nuance(tissu, 0.6)); B(3, 0, 2, 1, m.peau) }
     if (m.tenue === 'capuche') { B(-1, 0, 2, 2, sombre); B(3, 1, 1, 2, '#f4f2ff'); B(2, s.b - 3, 3, 2, sombre) }
     if (m.tenue === 'veste') { B(3, 0, 2, s.b - 1, m.dessous); B(2, 0, 1, s.b - 1, sombre); p.brille(bx + s.bl - 1, haut + 2, 1, 2, m.neon) }
@@ -264,7 +269,7 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   const { tl, th } = s, grand = tl > 6
   if (s.cou) p.rect(6, menton, 2, s.cou, peauS)
   const longs = m.coiffure === 'long', tombe = longs ? th + 3 : m.coiffure === 'carre' ? th : 0
-  if (tombe && !dos) { T(-1, 1, 3, tombe, chvS); T(-1, 1, 1, tombe - 1, chv) }
+  if (tombe && !dos) { T(-1, 1, svelte ? 2 : 3, tombe, chvS); T(-1, 1, 1, tombe - 1, chv) }
   if (m.coiffure === 'queue') { T(dos ? tl / 2 - 1 : -2, dos ? 2 : 1, 2, 1, m.neon); if (!dos) { T(-3, 2, 2, th - 1, chv); T(-3, 2, 1, th - 2, chvC) } }
   if (m.coiffure === 'soleil') {
     // Tirés devant, attachés, puis une explosion de boucles : un demi-soleil derrière la tête
