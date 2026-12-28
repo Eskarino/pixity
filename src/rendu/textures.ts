@@ -1,14 +1,20 @@
-import { CanvasSource, Texture } from 'pixi.js'
-import { imageTexte } from './pinceau'
+import { BufferImageSource, Texture } from 'pixi.js'
+import { imageTexte, LISIBLE } from './pinceau'
 
-export const texture = (c: HTMLCanvasElement, repete = false) =>
-  new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'nearest', addressMode: repete ? 'repeat' : 'clamp-to-edge' }) })
+/**
+ * Copie les pixels au lieu de garder la toile : un immeuble peut attendre des minutes avant d'être vu, et un téléphone
+ * à court de mémoire vide les grandes toiles sans prévenir. Il ne restait alors que les fenêtres et les enseignes.
+ */
+export function texture(c: HTMLCanvasElement, repete = false): Texture {
+  const { data, width, height } = c.getContext('2d', LISIBLE)!.getImageData(0, 0, c.width, c.height)
+  return new Texture({ source: new BufferImageSource({ resource: new Uint8Array(data.buffer), width, height, format: 'rgba8unorm', alphaMode: 'premultiply-alpha-on-upload', scaleMode: 'nearest', addressMode: repete ? 'repeat' : 'clamp-to-edge' }) })
+}
 
 export function peindre(l: number, h: number, dessiner: (g: CanvasRenderingContext2D) => void, repete = false): Texture {
   const c = document.createElement('canvas')
   c.width = l
   c.height = h
-  dessiner(c.getContext('2d')!)
+  dessiner(c.getContext('2d', LISIBLE)!)
   return texture(c, repete)
 }
 

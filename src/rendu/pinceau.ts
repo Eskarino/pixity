@@ -25,6 +25,8 @@ export interface Dessin { fond: Plan; devant: Plan | null; vapeurs: { x: number;
 export interface OptionsTexte { taille?: number; vertical?: boolean; brille?: boolean }
 
 const POLICE = '"MS Gothic","Hiragino Sans","Noto Sans JP",monospace'
+/** Toile gardée en mémoire ordinaire : on relit ses pixels une fois peinte (voir `texture`). */
+export const LISIBLE: CanvasRenderingContext2DSettings = { willReadFrequently: true }
 const toile = (l: number, h: number) => {
   const c = document.createElement('canvas')
   c.width = Math.max(1, Math.ceil(l))
@@ -48,7 +50,7 @@ export function imageTexte(texte: string, couleur: string, taille = 10, vertical
   const connu = textes.get(cle)
   if (connu) return connu
   if (!vertical && connaitTexte(texte)) {
-    const c = toile(largeurPixels(texte), 13), g = c.getContext('2d')!
+    const c = toile(largeurPixels(texte), 13), g = c.getContext('2d', LISIBLE)!
     g.fillStyle = couleur
     ecrirePixels(g, texte, 0, 3)
     textes.set(cle, c)
@@ -59,7 +61,7 @@ export function imageTexte(texte: string, couleur: string, taille = 10, vertical
   const mesure = toile(1, 1).getContext('2d')!
   mesure.font = police
   const c = toile(vertical ? taille + 2 : Math.ceil(mesure.measureText(texte).width) + 1, vertical ? lettres.length * (taille + 1) + 1 : taille + 3)
-  const g = c.getContext('2d', { willReadFrequently: true })!
+  const g = c.getContext('2d', LISIBLE)!
   g.font = police
   g.textBaseline = 'top'
   g.fillStyle = couleur
@@ -89,7 +91,7 @@ class PlanDessin {
     this.g = this.prep(this.c)
   }
   private prep(c: HTMLCanvasElement) {
-    const g = c.getContext('2d')!
+    const g = c.getContext('2d', LISIBLE)!
     g.imageSmoothingEnabled = false
     g.translate(this.marge, this.marge)
     return g
@@ -117,7 +119,7 @@ class PlanDessin {
     const z = cadrer({ x1: b.x1 + m, y1: b.y1 + m, x2: b.x2 + m, y2: b.y2 + m }, this.c.width, this.c.height)
     const couper = (c: HTMLCanvasElement) => {
       const n = toile(z.l, z.h)
-      n.getContext('2d')!.drawImage(c, -z.x, -z.y)
+      n.getContext('2d', LISIBLE)!.drawImage(c, -z.x, -z.y)
       return n
     }
     return { x: z.x - m, y: z.y - m, couleurs: couper(this.c), lumiere: this.lum && couper(this.lum), pieces: this.pieces, halos: this.halos, gerbes: this.gerbes }
