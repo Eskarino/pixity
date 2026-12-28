@@ -70,6 +70,17 @@ function surLesToits(m: Monde, trucs: DefTruc[], parcelles: number): Map<number,
   return pris
 }
 
+/** Parcelles promises aux bâtiments garantis (`min`). Ne dépend pas des galeries : là où il y en a, il est posé sur la plus haute. */
+function promesses(graine: number, batiments: DefTruc[], parcelles: Parcelle[]): Map<number, DefTruc> {
+  const pris = new Map<number, DefTruc>()
+  for (const t of batiments) {
+    const [min, max] = t.apparition.largeur ?? [0, Infinity], note = (i: number) => hacher(graine, 'promesse', t.id, i)
+    const libres = parcelles.map((_, i) => i).filter((i) => !pris.has(i) && parcelles[i]!.l >= min && parcelles[i]!.l <= max)
+    for (const i of libres.sort((a, b) => note(a) - note(b)).slice(0, t.apparition.min ?? 0)) pris.set(i, t)
+  }
+  return pris
+}
+
 /** Les bâtiments hors galerie sont les mêmes quel que soit le réglage `galeries`. */
 export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambiance, galeries: Galeries = 'aucune', foule = 1): Monde {
   // 1. Les parcelles : elles ne dépendent que de la graine.
@@ -86,14 +97,16 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   // 2. Un bâtiment par parcelle, et d'autres par-dessus là où courent des galeries.
   const batiments = trucs.filter((t) => t.categorie === 'batiment' && t.apparition.ou.includes('rue'))
   const superposables = batiments.filter((t) => t.apparition.superposable)
+  const promis = promesses(graine, batiments, parcelles)
   const compte = new Map<DefTruc, number>()
-  const batir = (cle: string, p: Parcelle, candidats: DefTruc[], r: { y?: number; socle?: boolean; etagesMax?: number } = {}, locataire?: DefTruc) => {
-    const t = concours(graine, cle, candidats.filter((t) => {
+  for (const t of promis.values()) compte.set(t, (compte.get(t) ?? 0) + 1)
+  const batir = (cle: string, p: Parcelle, candidats: DefTruc[], r: { y?: number; socle?: boolean; etagesMax?: number } = {}, locataire?: DefTruc, garanti?: DefTruc) => {
+    const t = garanti ?? concours(graine, cle, candidats.filter((t) => {
       const [min, max] = t.apparition.largeur ?? [0, Infinity]
       return p.l >= min && p.l <= max && (compte.get(t) ?? 0) < (t.apparition.max ?? Infinity) && (!locataire || t.toitLibre)
     }))
     if (!t) return
-    compte.set(t, (compte.get(t) ?? 0) + 1)
+    if (!garanti) compte.set(t, (compte.get(t) ?? 0) + 1)
     const e = m.ajouter(t, cle, { x: p.x, largeur: p.l, zone: 'rue', ...r, toitLibre: !!locataire })
     const toit = locataire && t.toitLibre!(e.moi)
     if (toit) m.ajouter(locataire, cle, { x: e.x + toit.x, y: e.y - e.taille.h + toit.y, z: 0.5, largeur: toit.l, zone: 'toit-libre' })
@@ -105,18 +118,18 @@ export function genererVille(graine: number, trucs: DefTruc[], ambiance: Ambianc
   // Une longue galerie laisse une parcelle ouverte, où passe un ascenseur : au milieu du plateau le plus haut.
   const ouvertes = new Set<number>()
   if (liaisons.length) for (const [a, b] of suites(niveaux, 1)) {
-    const milieux = niveaux.map((_, i) => i).filter((i) => i > a && i < b && !locataires.has(i) && niveaux[i - 1] === niveaux[i] && niveaux[i + 1] === niveaux[i])
+    const milieux = niveaux.map((_, i) => i).filter((i) => i > a && i < b && !locataires.has(i) && !promis.has(i) && niveaux[i - 1] === niveaux[i] && niveaux[i + 1] === niveaux[i])
     if (milieux.length) ouvertes.add(milieux.reduce((x, y) => (niveaux[y]! > niveaux[x]! ? y : x)))
   }
   parcelles.forEach((p, i) => {
     const haut = niveaux[i]!
-    if (!haut) return batir(`parcelle${i}`, p, batiments, {}, locataires.get(i))
+    if (!haut) return batir(`parcelle${i}`, p, batiments, {}, locataires.get(i), promis.get(i))
     if (ouvertes.has(i)) {
       m.ajouter(concours(graine, `liaison${i}`, liaisons)!, `parcelle${i}`, { x: p.x, largeur: p.l, hauteur: haut * GALERIE, zone: 'liaison' })
       return
     }
     for (let k = 0; k <= haut; k++)
-      batir(k ? `galerie${i}${k > 1 ? `-${k}` : ''}` : `parcelle${i}`, p, superposables, { y: SOL - k * GALERIE, ...(k < haut ? { socle: true } : { etagesMax: ETAGES_MAX[haut] }) }, k < haut ? undefined : locataires.get(i))
+      batir(k ? `galerie${i}${k > 1 ? `-${k}` : ''}` : `parcelle${i}`, p, superposables, { y: SOL - k * GALERIE, ...(k < haut ? { socle: true } : { etagesMax: ETAGES_MAX[haut] }) }, k < haut ? undefined : locataires.get(i), k < haut ? undefined : promis.get(i))
   })
   // Les passerelles, en un tronçon par parcelle : rien de plus large qu'un immeuble, sinon la boucle de la ville se voit.
   for (const k of [1, 2]) for (const [a, b] of suites(niveaux, k)) {

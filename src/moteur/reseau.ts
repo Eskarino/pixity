@@ -11,7 +11,7 @@ export interface Segment { type: TypeChemin; x1: number; y1: number; x2: number;
 const TOLERANCE = 1.5
 const SAUT_MAX = 34
 /** Un chemin pénible « coûte » plus que sa longueur : on ne grimpe pas pour rien. */
-const PEINE: Record<TypeChemin, number> = { trottoir: 1, escalier: 1.2, balcon: 1, toit: 1, auvent: 1, facade: 1.6, ascenseur: 0.4, saut: 1.6 }
+const PEINE: Record<TypeChemin, number> = { trottoir: 1, escalier: 1.2, balcon: 1, toit: 1, auvent: 1, facade: 1.6, ascenseur: 0.4, saut: 1.6, interieur: 1 }
 const SAUTABLES: TypeChemin[] = ['balcon', 'toit', 'facade', 'auvent']
 
 /** Graphe de tous les chemins de la ville, qui boucle horizontalement. */

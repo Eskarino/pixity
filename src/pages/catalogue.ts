@@ -46,6 +46,17 @@ function installer() {
     if (aerien) sujet.y = 120 + sujet.taille.h
     sujet.x = CENTRE - Math.round(sujet.taille.l / 2)
     monde.tracerReseau()
+  } else if (truc.apparition.ou[0] === 'interieur') {
+    // Il ne vit que dans une pièce : on lui bâtit une maison qui en a une.
+    for (const t of trucs) {
+      if (t.categorie !== 'batiment' || !t.chemins) continue
+      const maison = monde.ajouter(t, 'maison', { x: CENTRE - 65, largeur: 130 })
+      if (t.chemins(maison.moi).some((c) => c.type === 'interieur')) break
+      monde.entites = monde.entites.filter((e) => e !== maison)
+      monde.offres = monde.offres.filter((o) => o.proprio !== maison)
+    }
+    monde.tracerReseau()
+    sujet = monde.faireVenir(truc, 'sujet', CENTRE)!
   } else {
     plots(truc).forEach((p, i) => monde.ajouter(p, String(i), { x: CENTRE + (i % 2 ? 1 : -1) * (55 + 60 * (i >> 1)), y: SOL + 3 }))
     monde.tracerReseau()

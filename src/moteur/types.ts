@@ -13,8 +13,8 @@ export const VOIE = 80
 
 export type Categorie = 'batiment' | 'habitant' | 'vehicule' | 'decor'
 
-/** Surfaces sur lesquelles on se déplace. Un bâtiment les déclare, un habitant dit lesquelles il emprunte. */
-export const TYPES_CHEMIN = ['trottoir', 'escalier', 'balcon', 'toit', 'facade', 'auvent', 'ascenseur', 'saut'] as const
+/** Surfaces sur lesquelles on se déplace. Un bâtiment les déclare, un habitant dit lesquelles il emprunte. « interieur » : le sol d'une pièce, derrière une vitrine. */
+export const TYPES_CHEMIN = ['trottoir', 'escalier', 'balcon', 'toit', 'facade', 'auvent', 'ascenseur', 'saut', 'interieur'] as const
 export type TypeChemin = (typeof TYPES_CHEMIN)[number]
 
 /**
@@ -58,7 +58,7 @@ export interface Apparition {
   ou: Zone[]
   /** Bâtiment : poids face aux autres bâtiments. Autres : nombre moyen par écran (500 px) de ville. */
   frequence: number
-  /** Nombre garanti et nombre maximal, dans toute la ville. */
+  /** Nombre garanti et nombre maximal, dans toute la ville. Un bâtiment garanti prend la place d'un autre. */
   min?: number
   max?: number
   /** Bâtiment : largeurs de parcelle acceptées. Décor posé : place à garder libre, tirée au sort et transmise dans `place.largeur`. */
@@ -89,6 +89,8 @@ export interface Vue {
   image: number
   /** Signes donnés par les réactions, ex. 'parapluie' */
   marques: ReadonlySet<string>
+  /** Côté vers lequel il est tourné : ne change que si `apparence.asymetrique` est vrai, sinon toujours 1. */
+  sens?: 1 | -1
   /** Style de dessin choisi dans le menu, parmi `apparence.styles`. Vide si le truc n'en propose pas. */
   style: string
 }
@@ -106,6 +108,8 @@ export interface ApparenceDessinee<D> {
   poses?: Record<string, Pose>
   /** false : ne pas retourner l'image quand le truc va à gauche (utile s'il porte du texte) */
   miroir?: boolean
+  /** Ses deux profils sont différents : `dessiner` reçoit `vue.sens`, et l'image reste retournée quand il va à gauche. */
+  asymetrique?: boolean
   /** Plusieurs façons de le dessiner, au choix dans le menu. La première sert par défaut. */
   styles?: Style[]
 }

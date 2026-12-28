@@ -97,7 +97,7 @@ export class Monde {
     const type = ou.filter((z) => (types as string[]).includes(z))
     if (!type.length) return null
     const voulu = (type as string[]).includes(zone) ? zone : type[0]!
-    const lieu = x === undefined ? this.reseau.auHasard([voulu as any], alea.suivant()) : this.reseau.plusProche(x, SOL, ['trottoir'])
+    const lieu = x === undefined ? this.reseau.auHasard([voulu as any], alea.suivant()) : this.reseau.plusProche(x, SOL, [voulu === 'interieur' ? voulu : 'trottoir'])
     return this.ajouter(truc, cle, { lieu, zone: voulu })
   }
 

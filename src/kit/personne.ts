@@ -18,6 +18,8 @@ export const POSES_PERSONNE: Record<string, Pose> = {
   debout: {}, marcher: { images: 4, ips: 6 }, courir: { images: 4, ips: 7 }, assis: { images: 2, ips: 1.5 }, jouer: { images: 2, ips: 5 }, dos: { images: 4, ips: 0.9 }, parler: { images: 8, ips: 2 },
   trinquer: { images: 6, ips: 3 }, fumer: { images: 8, ips: 1.3, si: (moi: Personne) => moi.fumeur }, ecouter: { images: 4, ips: 3 }, admirer: { images: 4, ips: 0.6 },
 }
+/** Les gestes de l'artisan, tourné vers son ouvrage (`Details.ouvrage` en donne la couleur). */
+export const POSES_ARTISAN: Record<string, Pose> = { coudre: { images: 4, ips: 5 }, epingler: { images: 4, ips: 1.6 }, couper: { images: 4, ips: 2.5 }, montrer: { images: 4, ips: 1.2 } }
 /** Entre voisins de comptoir : la durée correspond aux 6 images de la pose. */
 export const TRINQUER: Geste = { pose: 'trinquer', duree: 2, toutesLes: 7 }
 
@@ -38,19 +40,29 @@ export const tirerPersonne = (a: Alea) => ({
   taille: a.choisir([-1, 0, 0, 1]), parapluie: a.choisir(['#e0465f', '#4a8af0', '#ffcf4a', '#b0e0ff', '#5cbf8a', '#3a3a5a']),
   fumeur: a.chance(0.3),
 })
-export type Personne = ReturnType<typeof tirerPersonne>
+export type Personne = ReturnType<typeof tirerPersonne> & Details
+/** Ce qui ne se tire pas au sort : à ajouter à la main pour un personnage unique (voir `couturiere.ts`). */
+export interface Details {
+  /** Boucles d'oreilles, à l'oreille gauche seulement : on ne les voit que sur ce profil (demande `apparence.asymetrique`). */
+  boucles?: string[]
+  /** Mètre ruban autour du cou */
+  metre?: string
+  /** Couleur du tissu en main dans les poses d'artisan */
+  ouvrage?: string
+}
 
 /** Dessine une personne dans le style de la vue. Pieds à y = 21, milieu à x = 7 (taille conseillée : 14 × 22). */
-export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, m: Personne, { pose, image, marques, style }: Vue) {
+export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, m: Personne, { pose, image, marques, style, sens }: Vue) {
   const s = PROPORTIONS[style] ?? PROPORTIONS.elances!
   const marche = pose === 'marcher' || pose === 'courir', court = pose === 'courir'
   const trinque = pose === 'trinquer', admire = pose === 'admirer'
-  const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis' || trinque
+  const coud = pose === 'coudre', epingle = pose === 'epingler', coupe = pose === 'couper', montre = pose === 'montrer'
+  const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis' || trinque || coud
   const ampleur = marche ? [2, 0, -2, 0][image]! : 0
   const j = s.j + (s.j > 5 ? m.taille : 0)
-  const hanche = assis ? 15 - (trinque ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
-  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0)
-  const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : 0), ht = menton - s.th
+  const hanche = assis ? 15 - (trinque || coud ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
+  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0) + (coud || coupe ? 1 : 0)
+  const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : coud ? 1 : 0), ht = menton - s.th
   const costume = m.tenue === 'costume', robe = m.tenue === 'robe', yukata = m.tenue === 'yukata', manteau = m.tenue === 'manteau'
   const tissu = costume ? nuance(m.bas, -0.25) : m.haut, clair = nuance(tissu, 0.28), sombre = nuance(tissu, -0.3)
   const bas = costume ? tissu : m.bas, peauS = nuance(m.peau, -0.22), chv = m.cheveux, chvC = nuance(chv, 0.25), chvS = nuance(chv, -0.3)
@@ -152,6 +164,26 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     else { bras(bx + 1, 2, false); p.rect(bx + 4, haut + s.b - 1, 2, 1, '#f4f2ff'); p.brille(bx + 6, haut + s.b - 1, 1, 1, '#e0562a') }
     // Elle souffle, et la fumée s'effiloche.
     if (image >= 2 && image < 6) { const k = image - 2; p.rect(mx + 1 + k * 2, by - k * 2, 2 + (k >> 1), 1 + (k ? 1 : 0), ['#e4e2eee0', '#e4e2eeb0', '#e4e2ee80', '#e4e2ee48'][k]!) }
+  } else if (coud) {
+    // Les mains poussent le tissu sous l'aiguille : la table est à y = 12, quel que soit le style.
+    const t = m.ouvrage ?? m.neon, d = image % 2
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, Math.min(haut + 3, 10), 6, 2, manche)
+    p.rect(epaule + 7, 10 + d, 2, 1, m.peau)
+    p.rect(12, 11, 8, 1, t); p.rect(12 + image, 11, 1, 1, nuance(t, 0.5)); p.rect(12, 12, 2, 3 + d, nuance(t, -0.25))
+  } else if (epingle) {
+    const y = haut + [1, 3, 2, 4][image]!
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, Math.round((haut + 2 + y) / 2), 3, 2, manche); p.rect(epaule + 4, y, 3, 2, manche); p.rect(epaule + 7, y, 1, 2, m.peau)
+    p.brille(epaule + 8, y, 1, 1, '#ffffff')
+  } else if (coupe) {
+    const x = epaule + 6 + (image >> 1), y = haut + 5, o = image % 2
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, haut + 3, 4, 2, manche); p.rect(x - 1, y - 1, 2, 2, m.peau)
+    p.brille(x + 1, y - o, 3, 1, '#e8f0ff'); p.brille(x + 1, y + 1, 3, 1, '#b8c4e0')
+  } else if (montre) {
+    // L'ouvrage tenu à bout de bras, qui ondule
+    const t = m.ouvrage ?? m.neon, v = image % 2
+    p.rect(epaule, haut + 1, 2, 2, sombre); p.rect(epaule + 1, haut + 1, 5, 2, manche); p.rect(epaule + 6, haut, 1, 2, m.peau)
+    p.rect(epaule + 7, haut - 1, 8, 2, t); p.rect(epaule + 8, haut + 1, 6, 3, t); p.rect(epaule + 7 + v, haut + 4, 7, 4, t)
+    p.rect(epaule + 8, haut + 3, 6, 1, nuance(t, 0.45)); p.rect(epaule + 9 + v, haut + 4, 1, 4, nuance(t, -0.25)); p.rect(epaule + 12 + v, haut + 4, 1, 4, nuance(t, -0.25))
   } else if (admire && image % 4 === 1) {
     // Le doigt vers le ciel
     p.rect(epaule, haut + 1, 2, 2, sombre); for (let k = 0; k < 4; k++) p.rect(bx + 3 + k, haut + 1 - k, 2, 2, manche); p.rect(bx + 7, haut - 4, 1, 2, m.peau)
@@ -169,6 +201,17 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   const longs = m.coiffure === 'long', tombe = longs ? th + 3 : m.coiffure === 'carre' ? th : 0
   if (tombe && !dos) { T(-1, 1, 3, tombe, chvS); T(-1, 1, 1, tombe - 1, chv) }
   if (m.coiffure === 'queue') { T(dos ? tl / 2 - 1 : -2, dos ? 2 : 1, 2, 1, m.neon); if (!dos) { T(-3, 2, 2, th - 1, chv); T(-3, 2, 1, th - 2, chvC) } }
+  if (m.coiffure === 'soleil') {
+    // Tirés devant, attachés, puis une explosion de boucles : un demi-soleil derrière la tête
+    const r = Math.round(th * 0.6) + 2, cx = dos ? tl / 2 : 1, cy = 1
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= (dos ? r : 0); x++) {
+      const d = Math.hypot(x, y), a = Math.atan2(y, x), rayon = r - 0.5 + Math.sin(a * 8 + (image % 2) * 0.6) * 0.8
+      if (d > rayon) continue
+      // Chaque boucle : un reflet en haut à gauche, un creux en bas à droite
+      const bx3 = (x + 30 + (Math.floor((y + 30) / 3) % 2)) % 3, by3 = (y + 30) % 3
+      T(cx + x, cy + y, 1, 1, bx3 === 2 && by3 === 2 ? chvS : bx3 === 0 && by3 === 0 ? chvC : chv)
+    }
+  }
   if (m.coiffure === 'afro') { T(-1, -2, tl + 2, th, chv); T(0, -3, tl, 1, chv); T(1, -2, 3, 1, chvC) }
   T(0, 0, tl, th, m.peau)
   if (dos) {
@@ -198,11 +241,15 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
       T(0, -1, tl, 2, chv); T(0, 1, 2, tombe ? th - 1 : 2, chv); T(1, -1, 3, 1, chvC)
       if (tombe) T(1, 2, 1, th - 2, chvS)
       else T(1, yo + 1, 1, 1, peauS) // oreille
+      if (m.coiffure === 'soleil') { T(0, 1, 1, 2, chvS); T(1, 1, 1, 1, chvC) }
       if (m.coiffure === 'court') T(tl - 1, 1, 1, 1, chv)
       if (m.coiffure === 'epi') { T(0, -2, 1, 1, chv); T(2, -2, 2, 1, chv); T(tl - 1, -2, 1, 1, chvC); T(-1, 0, 1, 2, chv); T(tl - 3, 1, 1, 1, chv) }
       if (m.coiffure === 'carre' || longs) T(tl - 3, 1, 3, 1, chv)
     }
   }
+  if (m.metre) { p.rect(bx + 1, haut, s.bl - 2, 1, m.metre); if (!dos) { p.rect(bx + 1, haut + 1, 1, 4, m.metre); p.rect(bx + 4, haut + 1, 1, 3, m.metre); p.rect(bx + 1, haut + 2, 1, 1, '#5a4a20') } }
+  // Tourné à gauche, c'est son profil gauche que l'on voit.
+  if (m.boucles && sens === -1 && !dos) m.boucles.forEach((c, i) => p.brille(tx + (i % 3 === 2 ? 0 : 1), ht + (grand ? 3 : 2) + i, 1, 1, c))
   if (m.coiffure === 'chignon') { T(dos ? tl / 2 - 1 : 0, -4, 3, 3, chv); T(dos ? tl / 2 : 1, -4, 1, 1, chvC) }
   if (m.coiffure === 'crete') { T(dos ? tl / 2 - 1 : 0, -4, dos ? 2 : tl - 1, 3, m.neon); T(dos ? tl / 2 - 1 : 1, -5, dos ? 1 : tl - 3, 1, nuance(m.neon, 0.4)) }
 

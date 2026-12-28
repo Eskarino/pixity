@@ -92,7 +92,9 @@ export default definirTruc({
 
 `toit-libre` installe un décor sur le toit d'un immeuble (voir `bar-rooftop.ts`). Le bâtiment choisi reçoit `place.toitLibre` : il garde un toit plat, vide, desservi par un ascenseur, et déclare sa surface dans `toitLibre`. Avec `planImmeuble` et `toitLibreImmeuble`, c'est automatique. Le décor reçoit la largeur disponible dans `place.largeur`.
 
-`min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre.
+`min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre. Avec `frequence: 0, min: 1, max: 1`, un bâtiment est unique et toujours là, au-dessus des galeries s'il y en a (voir `atelier.ts`).
+
+`interieur` est le sol d'une pièce, derrière une vitrine. Le bâtiment le déclare dans ses `chemins`, sans le relier au trottoir : qui n'emprunte que `interieur` y vit et n'en sort jamais (voir `couturiere.ts` et `chat-de-boutique.ts`).
 
 `avec: 'humain'` attache chaque exemplaire à quelqu'un qui porte cette étiquette : il le suit partout, l'attend dehors, et part avec lui (voir `chien.ts`).
 
@@ -113,7 +115,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `couture`, `essayage`, `decoupe`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
@@ -160,6 +162,8 @@ Pour proposer plusieurs dessins au choix, déclarer `apparence.styles: [{ id, no
 
 Pour un humain, `tirerPersonne` et `dessinerPersonne` (`src/kit/personne.ts`) fournissent corps, tenues, coiffures, accessoires et toutes les poses (`POSES_PERSONNE`), dans les trois styles (voir `passant.ts`). Une pose peut être réservée à certains : `si: (moi) => moi.fumeur`.
 
+Pour un personnage unique, on complète `tirerPersonne` à la main : `boucles`, `metre`, `ouvrage`, la coiffure `soleil`, et les gestes de `POSES_ARTISAN` (voir `couturiere.ts`). Si ses deux profils diffèrent, `apparence.asymetrique: true` transmet dans `vue.sens` le côté où il se tourne.
+
 Avec un PNG posé à côté du fichier : une ligne par pose, une colonne par image, cases de la taille du truc.
 
 ```ts
@@ -170,7 +174,7 @@ Poses que le moteur demande : `debout`, `marcher`, `courir`, `grimper`, `sauter`
 
 ### Un nouveau bâtiment
 
-`src/kit/immeuble.ts` fournit étages, balcons, avancées, escalier extérieur et toits (`terrasse`, `tuiles`, `gradin`, `piste`), avec leurs chemins et leurs offres. Il reste à dessiner le rez-de-chaussée dans `moi.boutique` : les sept fichiers de `src/trucs/batiments/` servent d'exemples.
+`src/kit/immeuble.ts` fournit étages, balcons, avancées, escalier extérieur et toits (`terrasse`, `tuiles`, `gradin`, `piste`), avec leurs chemins et leurs offres. Il reste à dessiner le rez-de-chaussée dans `moi.boutique` : les fichiers de `src/trucs/batiments/` servent d'exemples.
 
 ## Ajouter une météo ou un moment
 

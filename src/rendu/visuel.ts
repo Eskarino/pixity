@@ -27,7 +27,7 @@ export function dessiner(e: Entite, pose = e.pose, image = 0, style = ''): Dessi
   const { l, h } = e.taille, a = e.truc.apparence
   const p = new Pinceau(l, h)
   if ('png' in a) dessinerPng(p, a, pose, image, l, h)
-  else a.dessiner(p, e.moi, { pose, image, marques: e.marques, style: a.styles?.find((s) => s.id === style)?.id ?? a.styles?.[0]?.id ?? '' })
+  else a.dessiner(p, e.moi, { pose, image, marques: e.marques, sens: a.asymetrique ? e.dir : 1, style: a.styles?.find((s) => s.id === style)?.id ?? a.styles?.[0]?.id ?? '' })
   return p.finir()
 }
 function dessinerPng(p: Pinceau, a: ApparencePng, pose: string, image: number, l: number, h: number) {
@@ -185,7 +185,7 @@ export class Visuel {
   private afficher(): Dessin['vapeurs'] {
     const { e } = this, a = e.truc.apparence, pose = a.poses?.[e.pose] ?? {}
     const image = Math.floor(e.tPose * (pose.ips ?? 6)) % (pose.images ?? 1)
-    const cle = `${e.pose}|${image}|${[...e.marques].sort().join()}`
+    const cle = `${e.pose}|${image}|${[...e.marques].sort().join()}|${'asymetrique' in a && a.asymetrique ? e.dir : ''}`
     if (cle === this.active) return []
     const avant = this.vues.get(this.active)
     if (avant) { avant.fond.visible = false; if (avant.devant) avant.devant.visible = false }
