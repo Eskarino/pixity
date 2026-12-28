@@ -9,16 +9,18 @@ Des idées, pas des promesses. Rien ici n'est à faire sans en avoir reparlé. Q
 1. Étages plus hauts : tout ce qui se dessine dans une pièce en dépend, autant ne pas le dessiner deux fois.
 2. CnC Girl et AI guy sortent : premier essai, à deux, d'une vie avec un chez-soi.
 3. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
-4. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
+4. Moins de boutiques, plus de choix pour manger : les immeubles d'habitation préparent la suite.
+5. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
 
 Les styles de Lofity sont indépendants : à faire n'importe quand.
 
 ## Pixity
 
 ### Étages plus hauts (moyen)
+- Décidé le 2026-12-28 : les immeubles peuvent grandir.
 - Un étage fait 32 pixels, un passant 22 sans les cheveux, une fenêtre 16. Essayer 40.
 - À revoir : `ETAGE` et `GALERIE` (qui vaut un rez-de-chaussée plus un étage), les fenêtres, les escaliers, les ascenseurs, et les pièces de `atelier.ts` et `grotte.ts`.
-- La ville grandit de 8 pixels par étage. Avec deux galeries, elle sort déjà du cadre normal : peut-être limiter à trois étages.
+- La ville grandit de 8 pixels par étage. Avec deux galeries, elle sort déjà du cadre normal : vérifier la vue de départ, surtout sur téléphone.
 
 ### CnC Girl et AI guy sortent (moyen)
 - Relier leur pièce à la rue : une porte et l'escalier de l'immeuble. Aujourd'hui, `interieur` n'est relié à rien, exprès.
@@ -27,11 +29,25 @@ Les styles de Lofity sont indépendants : à faire n'importe quand.
 - Pourraient se croiser et discuter, ou se retrouver au même bar.
 
 ### Une vie pour chacun (gros)
-- Chaque passant reçoit un logement, un travail et des horaires, tirés de la graine. Matin : il part. Soir : bar, courses ou maison.
+- Chaque passant reçoit un logement, un travail et des habitudes, tirés de la graine : travail, sortie, maison, et on recommence.
+- Piste retenue pour en parler : des durées propres à chacun, pas des horaires. L'heure ne fait que pencher la balance (on dort plutôt la nuit). Ça marche aussi quand le visiteur bloque la ville sur « Nuit », et personne ne bouge en même temps.
 - Les boutiques ont un vrai vendeur, qui arrive et repart.
-- Une journée dure 240 secondes : il faudra peut-être l'allonger pour qu'on ait le temps de suivre quelqu'un.
+- Allonger aussi la journée, de 4 à 10 minutes environ (`DUREE_JOUR`). L'utilisateur est d'accord sur le principe.
 - Toucher un passant pourrait dire où il va, ou le suivre avec la caméra.
-- Risque : tout le monde dehors ou dedans en même temps. Décaler les horaires.
+- Risque : des rues vides si trop de monde est chez soi. Garder une part minimale dehors.
+
+### Moins de boutiques (moyen)
+- Aujourd'hui, chaque immeuble a une boutique en bas, et chaque galerie en ajoute une : jusqu'à trois l'une sur l'autre.
+- Viser un tiers de rez-de-chaussée sans boutique : hall d'immeuble, laverie, garage, petit temple, jardin, mur peint.
+- Une capacité à ajouter : éviter deux boutiques identiques côte à côte.
+- Vérifier qu'il reste assez de places pour manger et boire.
+
+### Manger autre chose que des ramen (petit par restaurant)
+- Le ramen est le seul restaurant, et le bâtiment le plus fréquent. Partager son poids entre tous, sans en ajouter.
+- Sortir d'abord le comptoir, le cuisinier et les tabourets dans le kit, pour que chaque restaurant soit un petit fichier.
+- Sushi (tapis roulant), thaï (wok et flammes), puis izakaya à brochettes, tacos, pizza, café à bubble tea.
+- Des chariots de rue, qui nourrissent sans prendre un immeuble.
+- Plus tard : chacun son plat préféré.
 
 ### De vrais gens aux fenêtres (petit, puis moyen)
 - Petit : remplacer le bloc par une silhouette avec `dessinerPersonne`, et quelques scènes (lire, cuisiner, danser, regarder dehors, un chat au rebord).
