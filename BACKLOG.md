@@ -6,27 +6,20 @@ Des idées, pas des promesses. Rien ici n'est à faire sans en avoir reparlé. Q
 
 ## Ordre conseillé
 
-1. Étages plus hauts : tout ce qui se dessine dans une pièce en dépend, autant ne pas le dessiner deux fois.
-2. CnC Girl et AI guy sortent : premier essai, à deux, d'une vie avec un chez-soi.
-3. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
-4. Moins de boutiques, plus de choix pour manger : les immeubles d'habitation préparent la suite.
-5. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
+1. CnC Girl et AI guy sortent : premier essai, à deux, d'une vie avec un chez-soi.
+2. Planches d'images communes, si le téléphone en a besoin : à faire avant de remplir la ville davantage.
+3. Moins de boutiques, plus de choix pour manger : les immeubles d'habitation préparent la suite.
+4. Une vie pour chacun, et de vrais gens aux fenêtres : le même chantier.
 
 Les styles de Lofity sont indépendants : à faire n'importe quand.
 
 ## Pixity
 
-### Étages plus hauts (moyen)
-- Décidé le 2026-12-28 : les immeubles peuvent grandir.
-- Un étage fait 32 pixels, un passant 22 sans les cheveux, une fenêtre 16. Essayer 40.
-- À revoir : `ETAGE` et `GALERIE` (qui vaut un rez-de-chaussée plus un étage), les fenêtres, les escaliers, les ascenseurs, et les pièces de `atelier.ts` et `grotte.ts`.
-- La ville grandit de 8 pixels par étage. Avec deux galeries, elle sort déjà du cadre normal : vérifier la vue de départ, surtout sur téléphone.
-
 ### CnC Girl et AI guy sortent (moyen)
 - Relier leur pièce à la rue : une porte et l'escalier de l'immeuble. Aujourd'hui, `interieur` n'est relié à rien, exprès.
 - Capacité générale à créer : un chez-soi. On en sort par envie, on y revient toujours, et personne d'autre n'y entre.
 - Ils cherchent alors `repas` et `verre` comme les passants. Un mot sur la vitrine quand ils sont absents (« BACK SOON »).
-- Pourraient se croiser et discuter, ou se retrouver au même bar.
+- Ce sont des potes : s'ils se croisent, ils discutent à tous les coups. Pourraient aussi se retrouver au même bar.
 
 ### Une vie pour chacun (gros)
 - Chaque passant reçoit un logement, un travail et des habitudes, tirés de la graine : travail, sortie, maison, et on recommence.
