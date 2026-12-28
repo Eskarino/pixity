@@ -34,6 +34,10 @@ export interface Entite {
   marques: Set<string>
   reactions: { delai: number; tire: boolean; active: boolean }[]
 
+  /** Ce qu'il est en train de dire au visiteur, et combien de fois on l'a touché */
+  parole: { texte: string; reste: number } | null
+  touches: number
+
   /** Déplacement sur les chemins */
   lieu: Lieu | null
   route: Etape[]

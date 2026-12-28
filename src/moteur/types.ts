@@ -212,6 +212,11 @@ export interface Reaction {
   saufOccupe?: boolean
 }
 
+export interface Toucher {
+  /** Ce qu'il dit dans une bulle : une phrase à chaque fois, à tour de rôle. Anglais ou japonais, comme tout texte de la ville. */
+  dit: string[]
+}
+
 export type Deplacement =
   | { mode: 'chemins'; vitesse: Intervalle; emprunte: TypeChemin[] }
   | { mode: 'vol'; vitesse: Intervalle | ((moi: any) => Intervalle) }
@@ -262,6 +267,8 @@ export interface DefTruc<D = any> {
   deplacement?: Deplacement
   comportement?: Comportement
   reactions?: Reaction[]
+  /** Ce qu'il fait quand le visiteur clique dessus ou le touche du doigt. */
+  auToucher?: Toucher
   /** Tant qu'il est là, `contexte.fete` vaut 1 : chacun y réagit à sa façon. */
   fete?: boolean
   /** Avec `apparition.avec` : lien tendu jusqu'à la main de son maître, depuis ce point de son dessin. */

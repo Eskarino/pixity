@@ -122,7 +122,7 @@ function lister() {
 scene.zoomer(360) // plus près que la ville : on vient voir un truc en détail
 installer()
 lister()
-const glisse = glisser(scene.app.canvas, scene)
+const glisse = glisser(scene.app.canvas, scene, undefined, (e) => monde.toucher(e))
 scene.app.canvas.addEventListener('pointerdown', () => { suivre = false })
 let texteVu = ''
 boucle((dt) => {

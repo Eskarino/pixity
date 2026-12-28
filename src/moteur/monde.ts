@@ -6,6 +6,8 @@ import { Reseau, type Lieu, type Segment } from './reseau'
 import { GALERIE, SOL, VOIE, type Contexte, type DefTruc, type Offre, type Place, type PlanVille, type Zone } from './types'
 
 export const PAS = 1 / 60
+/** Secondes pendant lesquelles une bulle reste affichée */
+const DUREE_PAROLE = 2.2
 
 interface Reglage extends Partial<Place> { x?: number; y?: number; z?: number; lieu?: Lieu | null; altitude?: number; plan?: PlanVille; zone?: Zone }
 
@@ -45,7 +47,7 @@ export class Monde {
       vitesse: vitesse ? alea.entre(...vitesse) : 0, allure: 1, marques: new Set(), reactions: [],
       lieu: r.lieu ?? null, route: [], dx: 0, dy: 0, profondeur: Math.round(alea.entre(...(truc.apparition.profondeur ?? [5, 26]))), altitude: r.altitude ?? 0,
       cible: null, utilise: false, tTrajet: 0, poseOffre: undefined, geste: null, gesteApres: 0,
-      meneur: null, compagnon: null, bavarde: null, bavardeApres: 0,
+      meneur: null, compagnon: null, bavarde: null, bavardeApres: 0, parole: null, touches: 0,
     }
     if (e.lieu) {
       const p = this.reseau.position(e.lieu)
@@ -140,7 +142,10 @@ export class Monde {
         v.dans = v.alea.entre(...v.truc.apparition.toutesLes!)
         if (this.entites.filter((e) => e.truc === v.truc).length < (v.truc.apparition.max ?? 1)) this.faireVenir(v.truc, `v${this.numero}`)
       }
-    for (const e of this.entites) vivre(this, e, PAS)
+    for (const e of this.entites) {
+      vivre(this, e, PAS)
+      if (e.parole && (e.parole.reste -= PAS) <= 0) e.parole = null
+    }
     if (++this.tours % 12 === 0) {
       croiser(this)
       trinquer(this, PAS * 12)
@@ -151,6 +156,12 @@ export class Monde {
       this.entites = this.entites.filter((e) => !partis.has(e))
       this.offres = this.offres.filter((o) => !partis.has(o.proprio))
     }
+  }
+
+  /** Le visiteur touche quelqu'un. N'utilise pas le hasard de la ville : toucher ne change pas la suite de son histoire. */
+  toucher(e: Entite) {
+    const dit = e.truc.auToucher?.dit
+    if (dit?.length) e.parole = { texte: dit[e.touches++ % dit.length]!, reste: DUREE_PAROLE }
   }
 
   forcerEtat(e: Entite, etat: string) {

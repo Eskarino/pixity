@@ -1,4 +1,5 @@
 import { CanvasSource, Texture } from 'pixi.js'
+import { imageTexte } from './pinceau'
 
 export const texture = (c: HTMLCanvasElement, repete = false) =>
   new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'nearest', addressMode: repete ? 'repeat' : 'clamp-to-edge' }) })
@@ -9,6 +10,22 @@ export function peindre(l: number, h: number, dessiner: (g: CanvasRenderingConte
   c.height = h
   dessiner(c.getContext('2d')!)
   return texture(c, repete)
+}
+
+const bulles = new Map<string, Texture>()
+/** Bulle de parole, sa pointe en bas au milieu. */
+export function textureBulle(texte: string): Texture {
+  const connue = bulles.get(texte)
+  if (connue) return connue
+  const img = imageTexte(texte, '#3a2f78'), l = img.width + 8, h = 13
+  const t = peindre(l, h + 3, (g) => {
+    const m = l >> 1, r = (c: string, x: number, y: number, a: number, b: number) => { g.fillStyle = c; g.fillRect(x, y, a, b) }
+    r('#3a2f78', 1, 0, l - 2, h); r('#3a2f78', 0, 1, l, h - 2); r('#3a2f78', m - 2, h, 4, 1); r('#3a2f78', m - 1, h + 1, 2, 2)
+    r('#ffffff', 1, 1, l - 2, h - 2); r('#ffffff', m - 1, h - 1, 2, 2)
+    g.drawImage(img, 4, 0)
+  })
+  bulles.set(texte, t)
+  return t
 }
 
 let rond: Texture | null = null

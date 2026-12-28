@@ -164,3 +164,16 @@ describe('atelier', () => {
     }
   })
 })
+
+it('toucher quelqu’un le fait parler un instant, sans changer l’histoire de la ville', () => {
+  const [a, b] = [ville(42), ville(42)], elle = des(a, 'couturiere')[0]!, muet = des(a, 'lampadaire')[0]!
+  a.toucher(elle); a.toucher(muet)
+  expect(elle.parole?.texte).toBe('lolz')
+  expect(muet.parole).toBeNull()
+  passer(a, 1); passer(b, 1)
+  expect(elle.parole).not.toBeNull()
+  passer(a, 30); passer(b, 30)
+  expect(elle.parole).toBeNull()
+  const vies = (m: Monde) => JSON.stringify(m.entites.map((e) => [e.truc.id, e.x, e.y, e.etat]))
+  expect(vies(a)).toBe(vies(b))
+}, 60000)

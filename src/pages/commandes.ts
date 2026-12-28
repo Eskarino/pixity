@@ -1,3 +1,4 @@
+import type { Entite } from '@/moteur/entite'
 import type { Ambiance } from '@/moteur/ambiance'
 import { VUE_MIN, type Scene } from '@/rendu/scene'
 
@@ -63,14 +64,22 @@ export function panneauRepliable(titre: string, infos: Node[], ...contenu: Node[
   return { panneau: el('div', { className: 'panneau' }, entete, corps), ouvrir }
 }
 
-/** Glisser déplace la vue ; la molette ou deux doigts zooment là où on vise. */
-export function glisser(cible: HTMLElement, scene: Scene, agir: () => void = () => {}) {
+/** Un toucher : le doigt bouge de moins de tant de points, et se relève avant tant de millisecondes. */
+const TOUCHER = { ecart: 8, duree: 500 }
+/** Tolérance autour de celui qu'on vise, en points d'écran : un doigt est moins précis qu'une souris. */
+const MARGE = { doigt: 18, souris: 4 }
+
+/** Glisser déplace la vue ; la molette ou deux doigts zooment là où on vise. Toucher quelqu'un qui réagit appelle `toucher`. */
+export function glisser(cible: HTMLElement, scene: Scene, agir: () => void = () => {}, toucher: (e: Entite) => void = () => {}) {
   const doigts = new Map<number, { x: number; y: number }>()
   /** Zoom en cours, gardé avec ses décimales : la scène, elle, arrondit. */
   let vue = 0
   /** Vitesse du doigt en pixels d'écran par ms, pour laisser filer la ville quand on la lance */
   let elan = 0, dernier = 0, file = 0
   const fraction = (x: number, y: number) => { const c = cible.getBoundingClientRect(); return [(x - c.left) / c.width, (y - c.top) / c.height] as const }
+  const viser = (ev: PointerEvent) => scene.viser(...fraction(ev.clientX, ev.clientY), (ev.pointerType === 'mouse' ? MARGE.souris : MARGE.doigt) / cible.clientHeight)
+  /** Départ du toucher en cours ; null dès que c'est un glissement ou un zoom */
+  let appui: { x: number; y: number; t: number } | null = null
   const mesurer = () => {
     const [p, q = p] = [...doigts.values()] as [{ x: number; y: number }, { x: number; y: number }?]
     return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, ecart: Math.hypot(p.x - q.x, p.y - q.y) }
@@ -91,11 +100,16 @@ export function glisser(cible: HTMLElement, scene: Scene, agir: () => void = () 
     dernier = ev.timeStamp
     vue = scene.hauteur
     doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+    appui = doigts.size === 1 && ev.button === 0 ? { x: ev.clientX, y: ev.clientY, t: ev.timeStamp } : null
     cible.setPointerCapture(ev.pointerId)
   })
   cible.addEventListener('pointermove', (ev) => {
     const doigt = doigts.get(ev.pointerId)
-    if (!doigt) return
+    if (!doigt) {
+      if (ev.pointerType === 'mouse') cible.style.cursor = viser(ev) ? 'pointer' : ''
+      return
+    }
+    if (appui && Math.hypot(ev.clientX - appui.x, ev.clientY - appui.y) > TOUCHER.ecart) appui = null
     const avant = mesurer()
     doigt.x = ev.clientX
     doigt.y = ev.clientY
@@ -114,6 +128,11 @@ export function glisser(cible: HTMLElement, scene: Scene, agir: () => void = () 
   })
   for (const fin of ['pointerup', 'pointercancel'] as const) cible.addEventListener(fin, (ev) => {
     if (!doigts.delete(ev.pointerId) || doigts.size) return
+    if (appui && fin === 'pointerup' && ev.timeStamp - appui.t < TOUCHER.duree) {
+      const e = viser(ev)
+      if (e) toucher(e)
+    }
+    appui = null
     const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (fin === 'pointercancel' || ev.pointerType !== 'touch' || calme || ev.timeStamp - dernier > 60 || Math.abs(elan) < 0.05) return
     let avant = performance.now()

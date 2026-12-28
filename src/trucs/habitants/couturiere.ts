@@ -17,6 +17,7 @@ export default definirTruc({
     metre: '#ffd83a', boucles: ['#ffe27a', '#4de8ff', '#ff5ce1', '#ffe27a', '#5cff9d'], ouvrage: alea.choisir(HABITS),
   }),
   taille: { l: 14, h: 22 },
+  auToucher: { dit: ['lolz'] },
 
   recherche: { couture: 'couture', essayage: 'essayage', coupe: 'decoupe' },
   deplacement: { mode: 'chemins', vitesse: [9, 9], emprunte: ['interieur'] },

@@ -7,7 +7,7 @@ import { PARALLAXE, type Monde } from '@/moteur/monde'
 import { HAUTEUR, LARGEUR_MAX, SOL, VOIE, type PlanVille } from '@/moteur/types'
 import * as decor from './decor'
 import { megalopole, SURPLUS_MEGA, trafic, type ReglageMega } from './megalopole'
-import { textureHalo } from './textures'
+import { textureBulle, textureHalo } from './textures'
 import { Visuel, type Eclairage } from './visuel'
 
 /** Gouttes pour un écran de 533 × 300 pixels ; il en faut plus quand la vue recule. */
@@ -67,6 +67,9 @@ export class Scene {
   private reflets: { e: Entite; s: Sprite }[] = []
   /** Liens entre un truc et celui qu'il suit */
   private laisses = new Map<Entite, Sprite>()
+
+  /** Bulles de ceux que l'on vient de toucher */
+  private bulles = new Map<Entite, Sprite>()
 
   private bandes: Sprite[] = []
   private etoiles: { s: Sprite; x: number; y: number; ph: number }[] = []
@@ -283,6 +286,8 @@ export class Scene {
     this.visuels.delete(e)
     this.laisses.get(e)?.destroy()
     this.laisses.delete(e)
+    this.bulles.get(e)?.destroy()
+    this.bulles.delete(e)
     this.vapeurs = this.vapeurs.filter((v) => { if (v.e === e) v.bulles.forEach((b) => b.destroy()); return v.e !== e })
     this.reflets = this.reflets.filter((v) => { if (v.e === e) v.s.destroy(); return v.e !== e })
   }
@@ -407,6 +412,7 @@ export class Scene {
       v.eclairer(lum)
     }
     for (const [e, s] of this.laisses) this.tendre(e, s, ecl.teinte)
+    for (const e of m.entites) if (e.parole || this.bulles.has(e)) this.faireParler(e)
     for (const v of this.vapeurs) {
       const ox = Math.round(this.versEcran(v.e.x) + v.x), oy = v.e.y - v.e.taille.h + v.y
       v.bulles.forEach((b, i) => {
@@ -428,6 +434,34 @@ export class Scene {
     this.majFoudre(a.numeroEclair, a.eclair)
     this.app.renderer.render({ container: this.app.stage, target: this.image })
     this.app.renderer.render(this.sortie)
+  }
+
+  /** Bulle au-dessus de la tête. Elle ne dépend ni de l'heure ni du côté où il se tourne : on doit pouvoir la lire. */
+  private faireParler(e: Entite) {
+    let s = this.bulles.get(e)
+    if (!e.parole) { s?.destroy(); this.bulles.delete(e); return }
+    if (!s) {
+      s = this.rue.addChild(new Sprite())
+      s.zIndex = 100
+      this.bulles.set(e, s)
+    }
+    s.texture = textureBulle(e.parole.texte)
+    s.visible = this.visuels.get(e)!.fond.visible
+    const milieu = this.versEcran(e.x) + (e.fixe ? e.taille.l / 2 : 0)
+    s.position.set(Math.round(milieu - s.texture.width / 2), Math.round(e.y) - e.taille.h - s.texture.height - 3)
+  }
+
+  /** Qui réagit au toucher, au point (fx, fy) de l'écran, en fractions ? `marge` : tolérance autour de lui, en fraction de la hauteur. */
+  viser(fx: number, fy: number, marge: number): Entite | null {
+    const x = fx * this.largeur, y = fy * this.hauteur - this.versEcranY(0)
+    let choix: Entite | null = null, min = Math.max(2, marge * this.hauteur)
+    for (const e of this.monde.entites) {
+      if (!e.truc.auToucher || e.plan !== 'rue' || e.cache || e.opacite < 0.5) continue
+      const { l, h } = e.taille, gauche = this.versEcran(e.x) - (e.fixe ? 0 : l / 2)
+      const d = Math.hypot(Math.max(gauche - x, 0, x - gauche - l), Math.max(e.y - h - y, 0, y - e.y))
+      if (d <= min) { min = d; choix = e }
+    }
+    return choix
   }
 
   /** La laisse va du collier à la main du maître. */

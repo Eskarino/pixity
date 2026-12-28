@@ -19,7 +19,7 @@ L'adresse de la page retient la graine, le moment et la météo : `?graine=1798&
 
 ## Naviguer
 
-Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là où tu vises. Le menu se replie par son en-tête ; sur téléphone, c'est une barre en haut.
+Glisse la ville à la souris ou au doigt ; la molette ou deux doigts zooment là où tu vises. Certains habitants réagissent quand on clique dessus ou qu'on les touche. Le menu se replie par son en-tête ; sur téléphone, c'est une barre en haut.
 
 ## La musique
 
@@ -76,6 +76,7 @@ export default definirTruc({
 | `comportement` | États et transitions |
 | `reactions` | Ce que la météo ou l'heure changent pour lui |
 | `enDuo` | Chance d'arriver accompagné : les deux ont les mêmes envies et restent ensemble |
+| `auToucher` | Sa réaction quand le visiteur le touche : `{ dit: ['lolz'] }` affiche une bulle, une phrase à chaque fois (voir `couturiere.ts`) |
 | `fete` | Tant qu'il est là, tout le monde le sait par `contexte.fete` (voir `feu-artifice.ts`) |
 | `laisse` | Lien dessiné jusqu'à la main de celui qu'il suit (voir `chien.ts`) |
 | `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît |

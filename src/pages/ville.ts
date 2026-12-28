@@ -103,7 +103,7 @@ const glisse = glisser(scene.app.canvas, scene, () => {
   recadre = false
   // Sur téléphone le menu couvre la ville : la toucher le referme.
   if (matchMedia(PETIT_ECRAN).matches) ouvrir(false)
-})
+}, (e) => monde.toucher(e))
 boucle((dt) => {
   if (defile && !glisse()) scene.camera += dt * 9
   if (recadre) {
