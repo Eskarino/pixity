@@ -8,7 +8,7 @@ export default definirTruc({
   nom: 'Couturière',
   categorie: 'habitant',
   etiquettes: ['artisan'],
-  apparition: { ou: ['interieur'], frequence: 0, min: 1, max: 1 },
+  apparition: { ou: ['interieur'], piece: 'couture', frequence: 0, min: 1, max: 1 },
 
   // Son visage et ses cheveux ne changent jamais ; ses vêtements, à chaque ville.
   creer: (alea) => ({

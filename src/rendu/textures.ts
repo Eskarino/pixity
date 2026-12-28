@@ -12,17 +12,24 @@ export function peindre(l: number, h: number, dessiner: (g: CanvasRenderingConte
   return texture(c, repete)
 }
 
+/** Au-delà, on passe à la ligne : une bulle doit tenir sur un écran de téléphone. */
+const LETTRES_PAR_LIGNE = 14
+const enLignes = (texte: string) => texte.split(' ').reduce<string[]>((l, mot) => {
+  const suite = l.length ? `${l.at(-1)} ${mot}` : mot
+  return l.length && suite.length <= LETTRES_PAR_LIGNE ? [...l.slice(0, -1), suite] : [...l, mot]
+}, [])
+
 const bulles = new Map<string, Texture>()
 /** Bulle de parole, sa pointe en bas au milieu. */
 export function textureBulle(texte: string): Texture {
   const connue = bulles.get(texte)
   if (connue) return connue
-  const img = imageTexte(texte, '#3a2f78'), l = img.width + 8, h = 13
+  const lignes = enLignes(texte).map((t) => imageTexte(t, '#3a2f78')), l = Math.max(...lignes.map((i) => i.width)) + 8, h = 4 + lignes.length * 9
   const t = peindre(l, h + 3, (g) => {
     const m = l >> 1, r = (c: string, x: number, y: number, a: number, b: number) => { g.fillStyle = c; g.fillRect(x, y, a, b) }
     r('#3a2f78', 1, 0, l - 2, h); r('#3a2f78', 0, 1, l, h - 2); r('#3a2f78', m - 2, h, 4, 1); r('#3a2f78', m - 1, h + 1, 2, 2)
     r('#ffffff', 1, 1, l - 2, h - 2); r('#ffffff', m - 1, h - 1, 2, 2)
-    g.drawImage(img, 4, 0)
+    lignes.forEach((img, i) => g.drawImage(img, (l - img.width) >> 1, i * 9))
   })
   bulles.set(texte, t)
   return t

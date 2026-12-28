@@ -186,6 +186,14 @@ function nombre(m: Monde, t: DefTruc, foule = 1): number {
 }
 
 function poserDecors(m: Monde, t: DefTruc) {
+  const { installe } = t.apparition
+  if (installe) {
+    m.offres.filter((o) => o.def.service === installe).forEach((o, i) => {
+      const p = m.positionOffre(o)
+      m.ajouter(t, String(i), { x: p.x, y: p.y, z: o.proprio.z + 0.5, zone: t.apparition.ou[0] })
+    })
+    return
+  }
   const alea = new Alea(m.graine, 'decor', t.id)
   const { altitude, profondeur, largeur } = t.apparition
   const zones = t.apparition.ou.filter((z) => !['rue', 'galerie', 'liaison', 'toit-libre'].includes(z))

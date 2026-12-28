@@ -211,7 +211,7 @@ export const ACTIONS: Record<string, Action> = {
         const memeSens = e.alea.chance(0.8)
         let secours: Lieu2 = null, ailleurs = false
         for (let i = 0; i < 16 && !e.route.length; i++) {
-          const l = m.reseau.auHasard(sur, e.alea.suivant())
+          const l = m.reseau.auHasard(sur, e.alea.suivant(), e.truc.apparition.piece)
           if (!l || trajets.coutVers(l) === Infinity) continue
           const cout = trajets.coutVers(l)
           if (cout >= 30) { secours = l; ailleurs = true }

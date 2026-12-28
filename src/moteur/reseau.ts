@@ -5,8 +5,8 @@ export interface Lieu { arete: number; d: number }
 export interface Etape { arete: number; de: number; vers: number }
 
 interface Noeud { x: number; y: number; types: Set<TypeChemin>; aretes: number[] }
-interface Arete { type: TypeChemin; a: number; b: number; dx: number; dy: number; long: number; profondeur?: number }
-export interface Segment { type: TypeChemin; x1: number; y1: number; x2: number; y2: number; profondeur?: number }
+interface Arete { type: TypeChemin; a: number; b: number; dx: number; dy: number; long: number; profondeur?: number; piece?: string }
+export interface Segment { type: TypeChemin; x1: number; y1: number; x2: number; y2: number; profondeur?: number; piece?: string }
 
 const TOLERANCE = 1.5
 const SAUT_MAX = 34
@@ -40,7 +40,7 @@ export class Reseau {
       let avant = this.noeud(s.x1, s.y1)
       for (const t of coupes.slice(1)) {
         const ici = this.noeud(s.x1 + t * dx, s.y1 + t * dy)
-        if (ici !== avant) this.relier(avant, ici, s.type, s.profondeur)
+        if (ici !== avant) this.relier(avant, ici, s.type, s.profondeur, s.piece)
         avant = ici
       }
     }
@@ -53,10 +53,10 @@ export class Reseau {
     return this.noeuds.push({ x: this.boucler(x), y, types: new Set(), aretes: [] }) - 1
   }
 
-  private relier(a: number, b: number, type: TypeChemin, profondeur?: number) {
+  private relier(a: number, b: number, type: TypeChemin, profondeur?: number, piece?: string) {
     const na = this.noeuds[a]!, nb = this.noeuds[b]!
     const dx = this.ecart(na.x, nb.x), dy = nb.y - na.y
-    const i = this.aretes.push({ type, a, b, dx, dy, long: Math.hypot(dx, dy), profondeur }) - 1
+    const i = this.aretes.push({ type, a, b, dx, dy, long: Math.hypot(dx, dy), profondeur, piece }) - 1
     for (const n of [na, nb]) { n.types.add(type); n.aretes.push(i) }
   }
 
@@ -105,12 +105,12 @@ export class Reseau {
     return mieux
   }
 
-  /** Lieu au hasard sur ces chemins, r et s dans [0, 1[. */
-  auHasard(types: readonly TypeChemin[], r: number): Lieu | null {
-    const cle = types.join()
+  /** Lieu au hasard sur ces chemins, r dans [0, 1[. `piece` : seulement dans cette pièce. */
+  auHasard(types: readonly TypeChemin[], r: number, piece?: string): Lieu | null {
+    const cle = `${types.join()}|${piece ?? ''}`
     let choix = this.tirages.get(cle)
     if (!choix) {
-      const possibles = this.aretes.map((e, i) => [e, i] as const).filter(([e]) => types.includes(e.type))
+      const possibles = this.aretes.map((e, i) => [e, i] as const).filter(([e]) => types.includes(e.type) && (!piece || e.piece === piece))
       this.tirages.set(cle, (choix = { possibles, total: possibles.reduce((s, [e]) => s + e.long, 0) }))
     }
     let reste = r * choix.total

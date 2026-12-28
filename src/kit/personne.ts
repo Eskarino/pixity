@@ -20,6 +20,8 @@ export const POSES_PERSONNE: Record<string, Pose> = {
 }
 /** Les gestes de l'artisan, tourné vers son ouvrage (`Details.ouvrage` en donne la couleur). */
 export const POSES_ARTISAN: Record<string, Pose> = { coudre: { images: 4, ips: 5 }, epingler: { images: 4, ips: 1.6 }, couper: { images: 4, ips: 2.5 }, montrer: { images: 4, ips: 1.2 } }
+/** Les gestes de qui vit devant ses écrans. */
+export const POSES_BIDOUILLEUR: Record<string, Pose> = { taper: { images: 4, ips: 7 }, souder: { images: 6, ips: 9 }, affale: { images: 4, ips: 1.2 }, cafe: { images: 6, ips: 0.8 } }
 /** Entre voisins de comptoir : la durée correspond aux 6 images de la pose. */
 export const TRINQUER: Geste = { pose: 'trinquer', duree: 2, toutesLes: 7 }
 
@@ -57,12 +59,13 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
   const marche = pose === 'marcher' || pose === 'courir', court = pose === 'courir'
   const trinque = pose === 'trinquer', admire = pose === 'admirer'
   const coud = pose === 'coudre', epingle = pose === 'epingler', coupe = pose === 'couper', montre = pose === 'montrer'
-  const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis' || trinque || coud
+  const tape = pose === 'taper', soude = pose === 'souder', affale = pose === 'affale', cafe = pose === 'cafe', bureau = coud || tape || affale
+  const dos = pose === 'assis' || pose === 'jouer' || pose === 'dos', assis = pose === 'assis' || trinque || bureau
   const ampleur = marche ? [2, 0, -2, 0][image]! : 0
   const j = s.j + (s.j > 5 ? m.taille : 0)
-  const hanche = assis ? 15 - (trinque || coud ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
-  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0) + (coud || coupe ? 1 : 0)
-  const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : coud ? 1 : 0), ht = menton - s.th
+  const hanche = assis ? 15 - (trinque || bureau ? 0 : image) : 21 - j - (marche && image % 2 ? 1 : 0) // le corps monte quand les pieds se croisent
+  const haut = hanche - s.b, bx = 7 - s.bl / 2, tx = Math.round(7 - s.tl / 2) + (marche ? 1 : 0) - (admire ? 1 : 0) + (coud || coupe || tape ? 1 : affale ? 5 : 0)
+  const menton = haut - s.cou + (pose === 'ecouter' ? image % 2 : coud ? 1 : affale ? 3 + (image >> 1) : 0), ht = menton - s.th
   const costume = m.tenue === 'costume', robe = m.tenue === 'robe', yukata = m.tenue === 'yukata', manteau = m.tenue === 'manteau'
   const tissu = costume ? nuance(m.bas, -0.25) : m.haut, clair = nuance(tissu, 0.28), sombre = nuance(tissu, -0.3)
   const bas = costume ? tissu : m.bas, peauS = nuance(m.peau, -0.22), chv = m.cheveux, chvC = nuance(chv, 0.25), chvS = nuance(chv, -0.3)
@@ -170,6 +173,27 @@ export function dessinerPersonne(p: Pick<Pinceau, 'rect' | 'brille' | 'ombre'>, 
     p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, Math.min(haut + 3, 10), 6, 2, manche)
     p.rect(epaule + 7, 10 + d, 2, 1, m.peau)
     p.rect(12, 11, 8, 1, t); p.rect(12 + image, 11, 1, 1, nuance(t, 0.5)); p.rect(12, 12, 2, 3 + d, nuance(t, -0.25))
+  } else if (tape) {
+    // Le clavier est à y = 12, comme la table de couture.
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, Math.min(haut + 3, 10), 4, 2, manche)
+    p.rect(epaule + 5, 10, 3, 1, m.peau); p.rect(epaule + 8, 10 + (image % 2), 1, 1, m.peau); p.rect(epaule + 6, 11 - (image % 2), 1, 1, m.peau)
+  } else if (affale) {
+    // Les bras sous la tête, et le sommeil qui s'envole
+    p.rect(epaule, Math.min(haut + 3, 10), 10, 2, manche); p.rect(epaule + 6, 11, 5, 1, m.peau)
+    const zx = 16 + (image % 2), zy = haut - 5 - image * 2
+    p.brille(zx, zy, 4, 1, '#c8f4ff'); p.brille(zx + 2, zy + 1, 1, 1, '#c8f4ff'); p.brille(zx + 1, zy + 2, 1, 1, '#c8f4ff'); p.brille(zx, zy + 3, 4, 1, '#c8f4ff')
+  } else if (soude) {
+    const y = haut + 4 + (image >> 1) % 2, x = epaule + 9
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, haut + 3, 2, 2, manche); p.rect(epaule + 3, y, 3, 1, m.peau); p.rect(epaule + 6, y, 3, 1, '#a9afc8')
+    if (image !== 3) {
+      p.brille(x, y, 1, 1, '#ffffff')
+      for (const [dx, dy] of [[[1, -2], [2, 1], [-1, -1]], [[2, -3], [3, 0], [0, 2]], [[1, 1], [3, -2], [-1, -3]]][image % 3]!) p.brille(x + dx!, y + dy!, 1, 1, dx! > 1 ? '#ffb03a' : '#fff6a0')
+    }
+  } else if (cafe) {
+    const boit = image === 4, cy = boit ? menton - 2 : haut + 3, cx = boit ? tx + s.tl : epaule + 5
+    p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, haut + 3, 2, 2, manche); p.rect(epaule + 3, boit ? haut + 2 : haut + 4, boit ? 3 : 2, 1, m.peau)
+    p.rect(cx, cy, 3, 3, '#f4f2ff'); p.rect(cx, cy + 1, 3, 1, '#5cff9d')
+    if (!boit) p.rect(cx + 1 - (image % 2), cy - 2 - (image % 2), 1, 1, '#e4e2ee90')
   } else if (epingle) {
     const y = haut + [1, 3, 2, 4][image]!
     p.rect(epaule, haut + 2, 2, 2, sombre); p.rect(epaule + 1, Math.round((haut + 2 + y) / 2), 3, 2, manche); p.rect(epaule + 4, y, 3, 2, manche); p.rect(epaule + 7, y, 1, 2, m.peau)

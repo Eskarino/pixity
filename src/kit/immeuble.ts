@@ -131,7 +131,7 @@ export function cheminsImmeuble(b: PlanImmeuble): Chemin[] {
 /** Entre les fenêtres, sous chaque bandeau à partir du premier étage : de quoi tendre des câbles. */
 export function accrochesImmeuble(b: PlanImmeuble): { x: number; y: number }[] {
   if (b.toit === 'dalle') return []
-  const n = b.etages.at(-1)!.baies.length, e = b.enseigne
+  const n = Math.max(...b.etages.map((e) => e.baies.length)), e = b.enseigne
   return b.etages.flatMap((_, i) => [...new Set([0, n >> 1, n])].map((k) => ({ x: b.baiesX + k * BAIE - 1, y: plancher(b, i + 1) + 6 })))
     .filter(({ x, y }) => !e || x < e.x - 3 || x > e.x + 17 || y < e.y - 4 || y > e.y + hauteurVerticale(e.texte) + 4)
 }

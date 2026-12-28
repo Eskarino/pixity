@@ -76,7 +76,7 @@ export default definirTruc({
 | `comportement` | États et transitions |
 | `reactions` | Ce que la météo ou l'heure changent pour lui |
 | `enDuo` | Chance d'arriver accompagné : les deux ont les mêmes envies et restent ensemble |
-| `auToucher` | Sa réaction quand le visiteur le touche : `{ dit: ['lolz'] }` affiche une bulle, une phrase à chaque fois (voir `couturiere.ts`) |
+| `auToucher` | Sa réaction quand le visiteur le touche : `{ dit: ['lolz'] }` affiche une bulle, une phrase à chaque fois ; `etat` lui fait prendre un état de son comportement (voir `robot-en-chantier.ts`) |
 | `fete` | Tant qu'il est là, tout le monde le sait par `contexte.fete` (voir `feu-artifice.ts`) |
 | `laisse` | Lien dessiné jusqu'à la main de celui qu'il suit (voir `chien.ts`) |
 | `rencontre` | Avec qui il s'arrête discuter quand ils se croisent, et quelle part il en connaît |
@@ -95,7 +95,9 @@ export default definirTruc({
 
 `min: 1` garantit au moins un exemplaire par ville, `max` en limite le nombre. Avec `frequence: 0, min: 1, max: 1`, un bâtiment est unique et toujours là, au-dessus des galeries s'il y en a (voir `atelier.ts`).
 
-`interieur` est le sol d'une pièce, derrière une vitrine. Le bâtiment le déclare dans ses `chemins`, sans le relier au trottoir : qui n'emprunte que `interieur` y vit et n'en sort jamais (voir `couturiere.ts` et `chat-de-boutique.ts`).
+`interieur` est le sol d'une pièce, derrière une vitrine. Le bâtiment le déclare dans ses `chemins`, sans le relier au trottoir, et nomme la pièce d'un mot libre : `piece: 'couture'`. Qui demande la même dans `apparition.piece` et n'emprunte que `interieur` y vit et n'en sort jamais (voir `couturiere.ts` et `bidouilleur.ts`).
+
+`installe: 'chantier'` pose un décor là où un bâtiment offre ce service (voir `robot-en-chantier.ts`).
 
 `avec: 'humain'` attache chaque exemplaire à quelqu'un qui porte cette étiquette : il le suit partout, l'attend dehors, et part avec lui (voir `chien.ts`).
 
@@ -116,7 +118,7 @@ offre: [{ service: 'repas', x: 20, y: 120, pour: ['humain'], pose: 'assis' }]
 recherche: { faim: 'repas', sieste: { service: 'perchoir', etiquettes: ['hauteur'], rayon: 900 } }
 ```
 
-Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `couture`, `essayage`, `decoupe`.
+Les noms de services sont libres. Déjà utilisés : `repas`, `achats`, `verre`, `jeu`, `logement`, `point-de-vue`, `abri`, `perchoir`, `gamelle`, `compagnie`, `stationnement`, `spectacle`, `couture`, `essayage`, `decoupe`, `code`, `sieste`, `soudure`, `fenetre`, `chantier`.
 
 Options d'une offre : `places`, `etiquettes`, `pour` (réservé à), `pose` (conseillée, ou des poids : `{ debout: 3, fumer: 2 }`), `cache` (on disparaît à l'intérieur), `vers` (côté où l'on se tourne), `quand` (offre valable sous condition), `attrait` (au-dessus de 1, on vient de plus loin), `geste` (ce que deux voisins font parfois ensemble, comme `TRINQUER`).
 
@@ -163,7 +165,7 @@ Pour proposer plusieurs dessins au choix, déclarer `apparence.styles: [{ id, no
 
 Pour un humain, `tirerPersonne` et `dessinerPersonne` (`src/kit/personne.ts`) fournissent corps, tenues, coiffures, accessoires et toutes les poses (`POSES_PERSONNE`), dans les trois styles (voir `passant.ts`). Une pose peut être réservée à certains : `si: (moi) => moi.fumeur`.
 
-Pour un personnage unique, on complète `tirerPersonne` à la main : `boucles`, `metre`, `ouvrage`, la coiffure `soleil`, et les gestes de `POSES_ARTISAN` (voir `couturiere.ts`). Si ses deux profils diffèrent, `apparence.asymetrique: true` transmet dans `vue.sens` le côté où il se tourne.
+Pour un personnage unique, on complète `tirerPersonne` à la main : `boucles`, `metre`, `ouvrage`, la coiffure `soleil`, et les gestes de `POSES_ARTISAN` ou `POSES_BIDOUILLEUR` (voir `couturiere.ts` et `bidouilleur.ts`). Si ses deux profils diffèrent, `apparence.asymetrique: true` transmet dans `vue.sens` le côté où il se tourne.
 
 Avec un PNG posé à côté du fichier : une ligne par pose, une colonne par image, cases de la taille du truc.
 

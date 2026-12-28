@@ -43,7 +43,7 @@ export default definirTruc({
       { service: 'abri', x: moi.porte - 4, y: moi.h },
     ]
   },
-  chemins: (moi) => [...cheminsImmeuble(moi), { type: 'interieur', points: [[moi.boutique.x + 9, moi.sol], [moi.boutique.x + moi.boutique.l - 9, moi.sol]] }],
+  chemins: (moi) => [...cheminsImmeuble(moi), { type: 'interieur', piece: 'couture', points: [[moi.boutique.x + 9, moi.sol], [moi.boutique.x + moi.boutique.l - 9, moi.sol]] }],
   // Aucun câble accroché au ras de la baie
   accroches: (moi) => accrochesImmeuble(moi).filter((a) => a.y < plancher(moi, 1)),
   toitLibre: toitLibreImmeuble,

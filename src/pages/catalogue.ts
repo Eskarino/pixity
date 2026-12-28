@@ -51,7 +51,7 @@ function installer() {
     for (const t of trucs) {
       if (t.categorie !== 'batiment' || !t.chemins) continue
       const maison = monde.ajouter(t, 'maison', { x: CENTRE - 65, largeur: 130 })
-      if (t.chemins(maison.moi).some((c) => c.type === 'interieur')) break
+      if (t.chemins(maison.moi).some((c) => c.type === 'interieur' && c.piece === truc.apparition.piece)) break
       monde.entites = monde.entites.filter((e) => e !== maison)
       monde.offres = monde.offres.filter((o) => o.proprio !== maison)
     }

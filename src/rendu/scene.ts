@@ -448,7 +448,9 @@ export class Scene {
     s.texture = textureBulle(e.parole.texte)
     s.visible = this.visuels.get(e)!.fond.visible
     const milieu = this.versEcran(e.x) + (e.fixe ? e.taille.l / 2 : 0)
-    s.position.set(Math.round(milieu - s.texture.width / 2), Math.round(e.y) - e.taille.h - s.texture.height - 3)
+    // Près d'un bord, elle se décale pour rester lisible.
+    const x = Math.max(1, Math.min(this.largeur - s.texture.width - 1, milieu - s.texture.width / 2))
+    s.position.set(Math.round(x), Math.round(e.y) - e.taille.h - s.texture.height - 3)
   }
 
   /** Qui réagit au toucher, au point (fx, fy) de l'écran, en fractions ? `marge` : tolérance autour de lui, en fraction de la hauteur. */

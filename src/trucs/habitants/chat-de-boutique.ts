@@ -6,7 +6,7 @@ export default definirTruc({
   nom: 'Chat de boutique',
   categorie: 'habitant',
   etiquettes: ['animal', 'petit'],
-  apparition: { ou: ['interieur'], frequence: 0.23, min: 1, max: 2 },
+  apparition: { ou: ['interieur'], piece: 'couture', frequence: 0.23, min: 1, max: 2 },
 
   creer: tirerChat,
   taille: { l: 16, h: 11 },

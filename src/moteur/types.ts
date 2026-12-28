@@ -79,6 +79,10 @@ export interface Apparition {
   toutesLes?: Intervalle
   /** Visiteur de passage : n'arrive que dans ces conditions. */
   quand?(c: Contexte): boolean
+  /** Avec `ou: ['interieur']` : la pièce où il vit. */
+  piece?: string
+  /** Décor : posé là où un autre truc offre ce service, un exemplaire par offre. Remplace `ou` et `frequence`. */
+  installe?: string
   /** Arrive avec quelqu'un qui porte cette étiquette, et le suit partout. Il l'attend dehors, sans prendre de place. */
   avec?: string
 }
@@ -176,6 +180,8 @@ export interface Recherche {
 export interface Chemin {
   type: TypeChemin
   points: [x: number, y: number][]
+  /** Intérieur : nom de la pièce, un mot libre (« couture »...). N'y vivent que ceux qui demandent la même dans `apparition.piece`. */
+  piece?: string
   /** Trottoir étroit : place disponible devant la ligne, en pixels. */
   profondeur?: number
 }
@@ -214,7 +220,9 @@ export interface Reaction {
 
 export interface Toucher {
   /** Ce qu'il dit dans une bulle : une phrase à chaque fois, à tour de rôle. Anglais ou japonais, comme tout texte de la ville. */
-  dit: string[]
+  dit?: string[]
+  /** État de son `comportement` qu'il prend aussitôt. */
+  etat?: string
 }
 
 export type Deplacement =

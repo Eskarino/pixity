@@ -177,3 +177,42 @@ it('toucher quelqu’un le fait parler un instant, sans changer l’histoire de 
   const vies = (m: Monde) => JSON.stringify(m.entites.map((e) => [e.truc.id, e.x, e.y, e.etat]))
   expect(vies(a)).toBe(vies(b))
 }, 60000)
+
+describe('grotte', () => {
+  const HABITANTS = { atelier: ['couturiere', 'chat-de-boutique'], grotte: ['bidouilleur'] }
+  it('une par ville, au dernier étage, et chacun vit chez soi', () => {
+    for (let graine = 1; graine <= 30; graine++) for (const g of ['aucune', 'quelques', 'beaucoup'] as const) {
+      const m = ville(graine, g)
+      for (const [id, siens] of Object.entries(HABITANTS)) {
+        const chez = des(m, id)
+        expect(chez.length).toBe(1)
+        for (const h of siens) {
+          expect(des(m, h).length).toBeGreaterThan(0)
+          for (const e of des(m, h)) { const dx = m.reseau.ecart(chez[0]!.x, e.x); expect(dx > 0 && dx < chez[0]!.taille.l).toBe(true) }
+        }
+      }
+      const [grotte] = des(m, 'grotte'), { moi } = grotte!
+      expect(moi.etages.at(-1).baies).toEqual([])
+      expect(des(m, 'robot-en-chantier').length).toBe(1)
+    }
+  }, 120000)
+  it('la nuit il code sans vraie sieste, le jour il dort', () => {
+    const dormir = (moment: string) => {
+      const m = genererVille(42, trucs, new Ambiance(MOMENTS, METEOS, moment, 'beau'), 'quelques', 2), [lui] = des(m, 'bidouilleur')
+      const poses: Record<string, number> = {}
+      passer(m, 600, () => { if (lui!.utilise) poses[lui!.pose] = (poses[lui!.pose] ?? 0) + 1 })
+      for (const p of ['taper', 'souder', 'cafe']) expect(Object.keys(poses)).toContain(p)
+      return (poses.affale ?? 0) / (600 * 60)
+    }
+    const jour = dormir('jour'), nuit = dormir('nuit')
+    expect(jour).toBeGreaterThan(0.15)
+    expect(nuit).toBeLessThan(jour / 2)
+  }, 120000)
+  it('toucher le robot le fait grésiller, puis il se calme', () => {
+    const m = ville(42), robot = des(m, 'robot-en-chantier')[0]!, dits: string[] = []
+    for (let i = 0; i < 3; i++) { m.toucher(robot); passer(m, 0.5); dits.push(robot.parole!.texte); expect(robot.pose).toBe('gresiller') }
+    expect(dits).toEqual(['beep?', 'bzzt', 'beep?'])
+    passer(m, 3)
+    expect(robot.pose).toBe('veiller')
+  })
+})

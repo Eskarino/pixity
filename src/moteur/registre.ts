@@ -41,6 +41,7 @@ export function verifierTruc(t: DefTruc | undefined): string[] {
       if (etat.sinon) existe(etat.sinon, `${nom}.sinon`)
     }
   }
+  if (t.auToucher?.etat && !c?.etats[t.auToucher.etat]) e.push(`auToucher mène à l'état inconnu « ${t.auToucher.etat} »`)
   for (const r of t.reactions ?? []) if (r.etat && !c?.etats[r.etat]) e.push(`une réaction mène à l'état inconnu « ${r.etat} »`)
   return e
 }

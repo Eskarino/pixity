@@ -71,7 +71,7 @@ export class Monde {
       for (const c of e.truc.chemins?.(e.moi) ?? [])
         for (let i = 1; i < c.points.length; i++) {
           const [a, b] = [c.points[i - 1]!, c.points[i]!]
-          segments.push({ type: c.type, x1: ox + a[0], y1: oy + a[1], x2: ox + b[0], y2: oy + b[1], profondeur: c.profondeur })
+          segments.push({ type: c.type, x1: ox + a[0], y1: oy + a[1], x2: ox + b[0], y2: oy + b[1], profondeur: c.profondeur, piece: c.piece })
         }
     }
     this.reseau = new Reseau(this.largeur, segments)
@@ -99,7 +99,8 @@ export class Monde {
     const type = ou.filter((z) => (types as string[]).includes(z))
     if (!type.length) return null
     const voulu = (type as string[]).includes(zone) ? zone : type[0]!
-    const lieu = x === undefined ? this.reseau.auHasard([voulu as any], alea.suivant()) : this.reseau.plusProche(x, SOL, [voulu === 'interieur' ? voulu : 'trottoir'])
+    const lieu = x === undefined || voulu === 'interieur' ? this.reseau.auHasard([voulu as any], alea.suivant(), truc.apparition.piece) : this.reseau.plusProche(x, SOL, ['trottoir'])
+    if (!lieu) return null // sa pièce n'existe pas ici
     return this.ajouter(truc, cle, { lieu, zone: voulu })
   }
 
@@ -158,9 +159,10 @@ export class Monde {
     }
   }
 
-  /** Le visiteur touche quelqu'un. N'utilise pas le hasard de la ville : toucher ne change pas la suite de son histoire. */
+  /** Le visiteur touche quelqu'un. Une phrase n'utilise pas le hasard de la ville : toucher ne change pas la suite de son histoire. */
   toucher(e: Entite) {
-    const dit = e.truc.auToucher?.dit
+    const { dit, etat } = e.truc.auToucher ?? {}
+    if (etat && !e.partant) this.forcerEtat(e, etat)
     if (dit?.length) e.parole = { texte: dit[e.touches++ % dit.length]!, reste: DUREE_PAROLE }
   }
 
