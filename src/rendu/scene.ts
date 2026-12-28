@@ -45,6 +45,8 @@ export class Scene {
   /** Taille de la vue, en pixels de la ville : plus elle est grande, plus on est loin. */
   largeur = 400
   hauteur = VUE
+  /** Haut de la page caché par le menu, en points d'écran : les bulles restent dessous. */
+  couvert = 0
   private parent!: HTMLElement
   private normale = 0
   /** Image de la ville, un pixel pour un pixel, agrandie ensuite vers l'écran */
@@ -442,15 +444,18 @@ export class Scene {
     if (!e.parole) { s?.destroy(); this.bulles.delete(e); return }
     if (!s) {
       s = this.rue.addChild(new Sprite())
-      s.zIndex = 100
       this.bulles.set(e, s)
     }
+    // Le dernier qui parle passe devant.
+    s.zIndex = 101 + Math.round((this.monde.temps + e.parole.reste) * 10) / 10
     s.texture = textureBulle(e.parole.texte)
     s.visible = this.visuels.get(e)!.fond.visible
     const milieu = this.versEcran(e.x) + (e.fixe ? e.taille.l / 2 : 0)
-    // Près d'un bord, elle se décale pour rester lisible.
+    // Près d'un bord, ou sous le menu, elle se décale pour rester lisible.
+    const bord = Math.ceil((this.couvert * this.hauteur) / Math.max(1, this.parent.clientHeight)) - this.rue.y + 1
+    const y = Math.round(e.y) - e.taille.h - s.texture.height - 3
     const x = Math.max(1, Math.min(this.largeur - s.texture.width - 1, milieu - s.texture.width / 2))
-    s.position.set(Math.round(x), Math.round(e.y) - e.taille.h - s.texture.height - 3)
+    s.position.set(Math.round(x), e.y > bord ? Math.max(bord, y) : y)
   }
 
   /** Qui réagit au toucher, au point (fx, fy) de l'écran, en fractions ? `marge` : tolérance autour de lui, en fraction de la hauteur. */

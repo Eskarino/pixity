@@ -97,7 +97,12 @@ const { panneau, ouvrir } = panneauRepliable('Pixity', [horloge, temps],
     bascule('Offres', debug.options.offres, (a) => { debug.options.offres = a }),
     el('a', { href: 'catalogue.html', textContent: 'Catalogue' })),
 )
-if (!params.has('sansmenu')) { document.body.append(panneau, musique.bouton); musique.preparer() }
+if (!params.has('sansmenu')) {
+  document.body.append(panneau, musique.bouton)
+  musique.preparer()
+  // Sur téléphone, la barre du menu cache le haut de la ville.
+  new ResizeObserver(() => { scene.couvert = matchMedia(PETIT_ECRAN).matches ? panneau.firstElementChild!.getBoundingClientRect().bottom : 0 }).observe(panneau)
+}
 
 const glisse = glisser(scene.app.canvas, scene, () => {
   recadre = false
